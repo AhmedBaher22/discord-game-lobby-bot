@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: lobby
+          POSTGRES_PASSWORD: lobby
+          POSTGRES_DB: lobby
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lobby -d lobby"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://lobby:lobby@127.0.0.1:5432/lobby
+      TEST_POSTGRES_URL: postgres://lobby:lobby@127.0.0.1:5432/lobby
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Apply migrations
+        run: npm run db:migrate
+      - name: Fail if the schema changed without a generated migration
+        run: |
+          npm run db:generate
+          git status --porcelain drizzle
+          test -z "$(git status --porcelain drizzle)"
+      - run: npm test
+      - run: npm run test:integration
+      - run: npm run build
+      - name: Build the Docker image
+        run: docker build -t discord-game-lobby-bot:ci .
