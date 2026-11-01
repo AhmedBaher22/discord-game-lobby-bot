@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting review. No implementation has started. |
+| **Status** | Implemented on `milestone/m1-foundation`. Live Discord checks and the first CI run are still pending. |
 | **Budget** | 20 hours (Week 1) |
 | **Result** | A running bot with a database, a job queue, per-server settings, Docker and CI, and no player-facing features yet |
 | **Next milestone** | M2: Game Catalog Hub |
@@ -56,6 +56,8 @@ Installed together on Node 24.22 in a throwaway project and tested on 2026-11-01
 | CI | `actions/checkout@v7`, `actions/setup-node@v7` | Current majors |
 
 ### What was tested and what wasn't
+
+This table records the state at planning time. Since then, BullMQ, the `pg` driver and the Postgres 18 volume path have all been confirmed against real services. Docker Desktop also had to be upgraded from 4.21 to 4.97, because the old engine froze on image pulls.
 
 | Check | Result |
 |---|---|
