@@ -257,7 +257,7 @@ A server's row is kept when the bot leaves (`left_at` is set), so settings retur
 |---|---|
 | Queues in M1 | `system` only. `timers` arrives in M4 and `notifications` in M5. |
 | Job definitions | One typed list of names and zod payloads, checked when adding and when processing |
-| Duplicates | Fixed job IDs, e.g. `escalate:<lobbyId>:<wave>` |
+| Duplicates | Fixed job IDs, e.g. `escalate-<lobbyId>-<wave>` (BullMQ refuses all-digit IDs and most IDs with colons) |
 | Retries | 5 attempts with exponential backoff |
 | Cleanup | Keep the last 1,000 completed and 5,000 failed, since BullMQ otherwise keeps them forever |
 | Redis settings | `maxmemory-policy noeviction` (BullMQ requires it), `appendonly yes`, `appendfsync everysec` |
