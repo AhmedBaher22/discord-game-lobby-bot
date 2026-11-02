@@ -54,9 +54,11 @@ Open the printed link and add the bot to your test server. Then:
 npm run dev
 ```
 
+Leave this terminal open and don't type in it. It only runs the bot. `npm run dev` restarts the bot whenever you press Enter there, and slash commands typed there do nothing.
+
 ## 5. Set up the server
 
-Run these in the test server:
+Everything from here happens **inside Discord**, in the message box of any text channel in your test server. Type `/`, pick the command from the popup, fill in its options and press Enter. Replies are private messages that only you can see.
 
 1. `/ping` should report the database and Redis as OK.
 2. `/admin category add kind:lobby category:Lobbies label:Games`
@@ -88,6 +90,7 @@ Open the printed invite and note whether the activity starts.
 |---|---|
 | "Discord refused the requested intents" | Turn on both intents from step 1 |
 | "Discord rejected DISCORD_TOKEN" | Reset the token and update `.env` |
+| Typing a command in the terminal only restarts the bot | Commands go in Discord's message box, not the terminal |
 | `/ping` isn't listed | Run `npm run commands:deploy`, then restart Discord. Global commands can take a little longer to appear. |
 | `/admin` isn't listed | Check `DEV_GUILD_ID` and that your account has Manage Server |
 | "Invalid environment" on startup | The message names the variable to fix |

@@ -38,7 +38,7 @@ npm run commands:deploy
 npm run dev
 ```
 
-In your test server, run `/ping`.
+Then, in Discord's message box in your test server (not the terminal), run `/ping`.
 
 ## Commands
 
