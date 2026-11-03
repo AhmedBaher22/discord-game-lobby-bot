@@ -66,7 +66,7 @@ Everything from here happens **inside Discord**, in the message box of any text 
 
 ## 6. Live checks
 
-Results go in [M1-probe-results.md](milestones/M1-probe-results.md).
+Use these to check any new server. The Milestone 1 results are in [M1-probe-results.md](milestones/M1-probe-results.md).
 
 **Locked voice channel:** run `/admin check probe-vc:true`.
 
@@ -74,7 +74,7 @@ Results go in [M1-probe-results.md](milestones/M1-probe-results.md).
 - The second account can't see or join the channel.
 - The channel disappears after 2 minutes, even if the bot restarts in between.
 
-**Is Manage Roles needed?** Remove Manage Roles from the bot's role in **Server Settings > Roles**, run the probe again and note the result. Then restore it.
+`/admin check` reports a missing Manage Roles permission as a failure, even though locked channels can be created without it. Later features need it to add people to existing channels, so keep it on.
 
 **Watch Together:** copy a voice channel's ID, then run:
 
@@ -82,7 +82,7 @@ Results go in [M1-probe-results.md](milestones/M1-probe-results.md).
 npm run probe:watch-together -- --channel YOUR_VOICE_CHANNEL_ID
 ```
 
-Open the printed invite and note whether the activity starts.
+Open the printed invite within an hour. The activity starts in that voice channel. The first time, Discord asks you to authorize Watch Together.
 
 ## Troubleshooting
 

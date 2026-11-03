@@ -24,10 +24,12 @@ describe('permissions', () => {
       PermissionFlagsBits.ViewChannel,
       PermissionFlagsBits.Connect,
     ]);
-    expect(missingPermissions(have, CATEGORY_PERMISSIONS)).toEqual([
-      'ManageChannels',
-      'ManageRoles',
-    ]);
+    expect(missingPermissions(have, CATEGORY_PERMISSIONS)).toEqual(['ManageChannels']);
+  });
+
+  it('asks for Manage Roles at invite time without requiring it to create channels', () => {
+    expect(REQUIRED_PERMISSIONS.map(({ name }) => name)).toContain('ManageRoles');
+    expect(CATEGORY_PERMISSIONS).not.toContain('ManageRoles');
   });
 
   it('reports everything missing when the bot has no permissions data', () => {

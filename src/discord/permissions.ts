@@ -14,7 +14,9 @@ export const REQUIRED_PERMISSIONS: readonly RequiredPermission[] = [
   { name: 'EmbedLinks', usedFor: 'lobby posts' },
   { name: 'ReadMessageHistory', usedFor: 'lobby posts' },
   { name: 'ManageChannels', usedFor: 'temporary voice channels' },
-  { name: 'ManageRoles', usedFor: 'locking channels to their members' },
+  // Not needed to create a locked channel (tested live), but Discord requires it to change the
+  // overwrites of an existing one, which adding someone to a watch party or squad channel does.
+  { name: 'ManageRoles', usedFor: 'adding people to existing channels' },
   { name: 'Connect', usedFor: 'locking channels to their members' },
   { name: 'CreateInstantInvite', usedFor: 'Watch Together' },
   { name: 'CreatePrivateThreads', usedFor: 'group threads' },
@@ -27,7 +29,6 @@ export const REQUIRED_PERMISSIONS: readonly RequiredPermission[] = [
 export const CATEGORY_PERMISSIONS: readonly PermissionName[] = [
   'ViewChannel',
   'ManageChannels',
-  'ManageRoles',
   'Connect',
 ];
 

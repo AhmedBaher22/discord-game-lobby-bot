@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on `milestone/m1-foundation`. Live Discord checks and the first CI run are still pending. |
+| **Status** | Complete. See the [live check results](M1-probe-results.md). |
 | **Budget** | 20 hours (Week 1) |
 | **Result** | A running bot with a database, a job queue, per-server settings, Docker and CI, and no player-facing features yet |
 | **Next milestone** | M2: Game Catalog Hub |
@@ -171,7 +171,7 @@ If the portal toggles are off, Discord rejects the connection (close code 4014).
 |---|---|---|
 | View Channels, Send Messages, Embed Links, Read Message History | Lobby posts | M1 |
 | Manage Channels | Temporary voice channels | M1 (probe) |
-| Manage Roles | Setting channel overwrites (being confirmed in Part G) | M1 (probe) |
+| Manage Roles | Adding people to existing channels. Part G showed it isn't needed to create a locked channel. | M10, M12 |
 | Connect | Channel overwrites | M1 (probe) |
 | Create Instant Invite | Watch Together | M1 (probe) |
 | Create Private Threads, Manage Threads, Send Messages in Threads | Group threads | M6 |
