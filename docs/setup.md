@@ -1,0 +1,97 @@
+# Setup guide
+
+## 1. Create the Discord application
+
+Use a separate application for testing, so experiments never touch production.
+
+1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) and choose **New Application**.
+2. On **General Information**, copy the **Application ID**. This is `DISCORD_APP_ID`.
+3. On the **Bot** tab:
+   - Choose **Reset Token** and copy it. This is `DISCORD_TOKEN`. Discord only shows it once.
+   - Under **Privileged Gateway Intents**, turn on **Server Members Intent** and **Presence Intent**.
+   - Leave **Message Content Intent** off.
+4. Save the changes.
+
+Unverified bots can use these intents freely. Applying to Discord only comes up as a bot approaches 100 servers.
+
+## 2. Create a test server
+
+1. In Discord, create a new server.
+2. Turn on Developer Mode: **User Settings > Advanced > Developer Mode**.
+3. Right-click the server icon and choose **Copy Server ID**. This is `DEV_GUILD_ID`.
+4. Create a category for temporary channels, for example "Lobbies".
+5. Invite a **second Discord account**. It proves that locked channels block other people.
+
+## 3. Configure the project
+
+```bash
+cp .env.example .env
+```
+
+Fill in `DISCORD_TOKEN`, `DISCORD_APP_ID` and `DEV_GUILD_ID`. Keep the token out of chat, code and screenshots. `.env` is ignored by git.
+
+## 4. Start services and the bot
+
+```bash
+docker compose up -d postgres redis
+```
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run commands:deploy
+```
+
+```bash
+npm run invite-url
+```
+
+Open the printed link and add the bot to your test server. Then:
+
+```bash
+npm run dev
+```
+
+Leave this terminal open and don't type in it. It only runs the bot. `npm run dev` restarts the bot whenever you press Enter there, and slash commands typed there do nothing.
+
+## 5. Set up the server
+
+Everything from here happens **inside Discord**, in the message box of any text channel in your test server. Type `/`, pick the command from the popup, fill in its options and press Enter. Replies are private messages that only you can see.
+
+1. `/ping` should report the database and Redis as OK.
+2. `/admin category add kind:lobby category:Lobbies label:Games`
+3. `/admin check` should report no failures.
+
+## 6. Live checks
+
+Use these to check any new server. The Milestone 1 results are in [M1-probe-results.md](milestones/M1-probe-results.md).
+
+**Locked voice channel:** run `/admin check probe-vc:true`.
+
+- You receive the link by DM, and it opens the channel.
+- The second account can't see or join the channel.
+- The channel disappears after 2 minutes, even if the bot restarts in between.
+
+`/admin check` reports a missing Manage Roles permission as a failure, even though locked channels can be created without it. Later features need it to add people to existing channels, so keep it on.
+
+**Watch Together:** copy a voice channel's ID, then run:
+
+```bash
+npm run probe:watch-together -- --channel YOUR_VOICE_CHANNEL_ID
+```
+
+Open the printed invite within an hour. The activity starts in that voice channel. The first time, Discord asks you to authorize Watch Together.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "Discord refused the requested intents" | Turn on both intents from step 1 |
+| "Discord rejected DISCORD_TOKEN" | Reset the token and update `.env` |
+| Typing a command in the terminal only restarts the bot | Commands go in Discord's message box, not the terminal |
+| `/ping` isn't listed | Run `npm run commands:deploy`, then restart Discord. Global commands can take a little longer to appear. |
+| `/admin` isn't listed | Check `DEV_GUILD_ID` and that your account has Manage Server |
+| "Invalid environment" on startup | The message names the variable to fix |
+| Can't connect to Postgres or Redis | Run `docker compose up -d postgres redis` |

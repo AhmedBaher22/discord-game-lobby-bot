@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting review. No implementation has started. |
+| **Status** | Complete. See the [live check results](M1-probe-results.md). |
 | **Budget** | 20 hours (Week 1) |
 | **Result** | A running bot with a database, a job queue, per-server settings, Docker and CI, and no player-facing features yet |
 | **Next milestone** | M2: Game Catalog Hub |
@@ -56,6 +56,8 @@ Installed together on Node 24.22 in a throwaway project and tested on 2026-11-01
 | CI | `actions/checkout@v7`, `actions/setup-node@v7` | Current majors |
 
 ### What was tested and what wasn't
+
+This table records the state at planning time. Since then, BullMQ, the `pg` driver and the Postgres 18 volume path have all been confirmed against real services. Docker Desktop also had to be upgraded from 4.21 to 4.97, because the old engine froze on image pulls.
 
 | Check | Result |
 |---|---|
@@ -169,7 +171,7 @@ If the portal toggles are off, Discord rejects the connection (close code 4014).
 |---|---|---|
 | View Channels, Send Messages, Embed Links, Read Message History | Lobby posts | M1 |
 | Manage Channels | Temporary voice channels | M1 (probe) |
-| Manage Roles | Setting channel overwrites (being confirmed in Part G) | M1 (probe) |
+| Manage Roles | Adding people to existing channels. Part G showed it isn't needed to create a locked channel. | M10, M12 |
 | Connect | Channel overwrites | M1 (probe) |
 | Create Instant Invite | Watch Together | M1 (probe) |
 | Create Private Threads, Manage Threads, Send Messages in Threads | Group threads | M6 |
@@ -257,7 +259,7 @@ A server's row is kept when the bot leaves (`left_at` is set), so settings retur
 |---|---|
 | Queues in M1 | `system` only. `timers` arrives in M4 and `notifications` in M5. |
 | Job definitions | One typed list of names and zod payloads, checked when adding and when processing |
-| Duplicates | Fixed job IDs, e.g. `escalate:<lobbyId>:<wave>` |
+| Duplicates | Fixed job IDs, e.g. `escalate-<lobbyId>-<wave>` (BullMQ refuses all-digit IDs and most IDs with colons) |
 | Retries | 5 attempts with exponential backoff |
 | Cleanup | Keep the last 1,000 completed and 5,000 failed, since BullMQ otherwise keeps them forever |
 | Redis settings | `maxmemory-policy noeviction` (BullMQ requires it), `appendonly yes`, `appendfsync everysec` |
