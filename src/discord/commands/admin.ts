@@ -25,7 +25,7 @@ import { fitLines } from '../format.js';
 import { CATEGORY_PERMISSIONS, REQUIRED_PERMISSIONS, missingPermissions } from '../permissions.js';
 import { checkDatabase, checkRedis } from '../services.js';
 import type { AppContext, Command } from '../types.js';
-import { formatCheckReport, type CategoryFact } from './admin-check.js';
+import { formatCheckReport, pickProbeCategory, type CategoryFact } from './admin-check.js';
 
 export const PROBE_CHANNEL_TTL_SECONDS = 120;
 const TEST_JOB_MAX_SECONDS = 600;
@@ -318,8 +318,8 @@ async function runProbe(
   ctx: AppContext,
   categories: readonly CategoryFact[],
 ): Promise<string> {
-  const usable = categories.find((c) => c.exists && c.missing.length === 0);
-  if (!usable) return 'Probe skipped: add a usable category with `/admin category add` first.';
+  const target = pickProbeCategory(categories);
+  if (!target) return 'Probe skipped: add a category with `/admin category add` first.';
 
   const botId = ctx.client.user?.id;
   if (!botId) throw new Error('Client user unavailable');
@@ -330,7 +330,7 @@ async function runProbe(
     const channel = await guild.channels.create({
       name: `probe-${interaction.user.username}`,
       type: ChannelType.GuildVoice,
-      parent: usable.entry.categoryId,
+      parent: target.entry.categoryId,
       userLimit: 2,
       permissionOverwrites: [
         {

@@ -1,6 +1,10 @@
 import { ApplicationCommandOptionType, PermissionFlagsBits, PermissionsBitField } from 'discord.js';
 import { describe, expect, it } from 'vitest';
-import { formatCheckReport, type CheckFacts } from '../../src/discord/commands/admin-check.js';
+import {
+  formatCheckReport,
+  pickProbeCategory,
+  type CheckFacts,
+} from '../../src/discord/commands/admin-check.js';
 import { adminCommand, requireManageGuild } from '../../src/discord/commands/admin.js';
 import { commands } from '../../src/discord/commands/index.js';
 import { pingCommand } from '../../src/discord/commands/ping.js';
@@ -101,6 +105,29 @@ describe('describeLoginError', () => {
 
   it('leaves other errors alone', () => {
     expect(describeLoginError(new Error('network'))).toBeUndefined();
+  });
+});
+
+describe('pickProbeCategory', () => {
+  const fact = (categoryId: string, exists: boolean, missing: string[]) => ({
+    entry: { kind: 'lobby' as const, label: 'x', categoryId },
+    exists,
+    missing,
+  });
+
+  it('prefers a category with nothing missing', () => {
+    const picked = pickProbeCategory([fact('1', true, ['ManageRoles']), fact('2', true, [])]);
+    expect(picked?.entry.categoryId).toBe('2');
+  });
+
+  it('still tries a category with missing permissions', () => {
+    const picked = pickProbeCategory([fact('1', false, []), fact('2', true, ['ManageRoles'])]);
+    expect(picked?.entry.categoryId).toBe('2');
+  });
+
+  it('skips when no category exists', () => {
+    expect(pickProbeCategory([fact('1', false, [])])).toBeUndefined();
+    expect(pickProbeCategory([])).toBeUndefined();
   });
 });
 

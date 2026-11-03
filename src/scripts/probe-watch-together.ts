@@ -28,7 +28,7 @@ console.log(
 const rest = createRestClient(env.DISCORD_TOKEN);
 const invite = (await rest.post(Routes.channelInvites(values.channel), {
   body: {
-    max_age: 600,
+    max_age: 3600,
     target_type: InviteTargetType.EmbeddedApplication,
     target_application_id: values.app,
   },

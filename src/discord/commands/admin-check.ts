@@ -27,6 +27,14 @@ export interface CheckFacts {
 
 const isUsable = ({ exists, missing }: CategoryFact) => exists && missing.length === 0;
 
+/**
+ * Prefers a category with nothing missing, but still tries one with missing permissions. The probe
+ * exists to find out what Discord really allows, so it must not assume the answer.
+ */
+export function pickProbeCategory(categories: readonly CategoryFact[]): CategoryFact | undefined {
+  return categories.find(isUsable) ?? categories.find(({ exists }) => exists);
+}
+
 function describeProblem({ entry, exists, missing }: CategoryFact): string {
   const name = `${entry.kind} "${entry.label}"`;
   if (!exists) return `FAIL ${name}: the category no longer exists`;
