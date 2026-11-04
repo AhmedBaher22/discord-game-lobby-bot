@@ -1,0 +1,144 @@
+game,igdb_slug,igdb_id,mode,party_size,default,cap_exempt,ingame_voice,aliases,verified,notes
+League of Legends,,,Normal,5,yes,no,no,lol|league,no,Drafted; check before launch
+League of Legends,,,Ranked Flex,5,no,no,,,,
+League of Legends,,,Ranked Solo/Duo,2,no,no,,,,
+League of Legends,,,ARAM,5,no,no,,,,
+League of Legends,,,Arena,2,no,no,,,,
+Counter-Strike 2,,,Competitive,5,yes,no,yes,cs2|cs|csgo|cs go|counter strike,no,Drafted; check before launch
+Counter-Strike 2,,,Premier,5,no,no,,,,
+Counter-Strike 2,,,Wingman,2,no,no,,,,
+Counter-Strike 2,,,Casual,5,no,no,,,,
+Valorant,,,Unrated,5,yes,no,yes,valo,no,Drafted; check before launch
+Valorant,,,Competitive,5,no,no,,,,
+Valorant,,,Swiftplay,5,no,no,,,,
+Dota 2,,,All Pick,5,yes,no,no,dota,no,Drafted; check before launch
+Dota 2,,,Ranked,5,no,no,,,,
+Dota 2,,,Turbo,5,no,no,,,,
+Fortnite,,,Squads,4,yes,no,yes,fn,no,Drafted; check before launch
+Fortnite,,,Trios,3,no,no,,,,
+Fortnite,,,Duos,2,no,no,,,,
+Apex Legends,,,Trios,3,yes,no,yes,apex,no,Drafted; check before launch
+Apex Legends,,,Duos,2,no,no,,,,
+Apex Legends,,,Ranked,3,no,no,,,,
+Call of Duty: Warzone,,,Quads,4,yes,no,yes,warzone|wz|cod warzone,no,Drafted; check before launch
+Call of Duty: Warzone,,,Trios,3,no,no,,,,
+Call of Duty: Warzone,,,Duos,2,no,no,,,,
+Call of Duty: Black Ops 6,,,Multiplayer,6,yes,no,yes,bo6|black ops 6,no,Drafted; check before launch
+Call of Duty: Black Ops 6,,,Zombies,4,no,no,,,,
+Overwatch 2,,,Quick Play,5,yes,no,yes,ow2|overwatch,no,Drafted; check before launch
+Overwatch 2,,,Competitive,5,no,no,,,,
+Tom Clancy's Rainbow Six Siege,,,Quick Match,5,yes,no,yes,r6|r6s|rainbow six siege|siege|rainbow six siege x,no,Drafted; check before launch
+Tom Clancy's Rainbow Six Siege,,,Ranked,5,no,no,,,,
+Rocket League,,,Standard,3,yes,no,no,rl,no,Drafted; check before launch
+Rocket League,,,Doubles,2,no,no,,,,
+PUBG: Battlegrounds,,,Squads,4,yes,no,yes,pubg|playerunknowns battlegrounds|battlegrounds,no,Drafted; check before launch
+PUBG: Battlegrounds,,,Duos,2,no,no,,,,
+Minecraft,,,Realm or server,10,yes,no,no,mc,no,Drafted; check before launch
+Grand Theft Auto V,,,Heists,4,yes,no,yes,gta 5|gta v|gta online|gtav,no,Drafted; check before launch
+Grand Theft Auto V,,,Free Roam,30,no,no,,,,
+Destiny 2,,,Strikes,3,yes,no,yes,d2,no,Drafted; check before launch
+Destiny 2,,,Crucible,6,no,no,,,,
+Destiny 2,,,Raid,6,no,no,,,,
+World of Warcraft,,,Dungeon,5,yes,no,no,wow,no,Drafted; check before launch
+World of Warcraft,,,Raid,20,no,no,,,,
+World of Warcraft,,,Arena 3v3,3,no,no,,,,
+World of Warcraft,,,Arena 2v2,2,no,no,,,,
+World of Warcraft,,,Battleground,10,no,no,,,,
+Final Fantasy XIV Online,,,Dungeon,4,yes,no,no,ffxiv|ff14|final fantasy xiv|final fantasy xiv a realm reborn,no,Drafted; check before launch
+Final Fantasy XIV Online,,,Raid,8,no,no,,,,
+Elden Ring,,,Co-op,3,yes,no,no,er,no,Drafted; check before launch
+Elden Ring Nightreign,,,Expedition,3,yes,no,no,nightreign,no,Drafted; check before launch
+Monster Hunter Wilds,,,Hunt,4,yes,no,no,mh wilds|mhwilds,no,Drafted; check before launch
+Monster Hunter: World,,,Hunt,4,yes,no,no,mhw|monster hunter world,no,Drafted; check before launch
+Monster Hunter Rise,,,Hunt,4,yes,no,no,mhr,no,Drafted; check before launch
+Helldivers 2,,,Squad,4,yes,no,no,hd2|helldivers,no,Drafted; check before launch
+Deep Rock Galactic,,,Mission,4,yes,no,no,drg,no,Drafted; check before launch
+Left 4 Dead 2,,,Campaign,4,yes,no,no,l4d2,no,Drafted; check before launch
+Left 4 Dead 2,,,Versus,4,no,no,,,,
+Lethal Company,,,Crew,4,yes,no,yes,,no,Drafted; check before launch
+Phasmophobia,,,Investigation,4,yes,no,yes,phasmo,no,Drafted; check before launch
+Among Us,,,Lobby,15,yes,no,no,,no,Drafted; check before launch
+Sea of Thieves,,,Galleon,4,yes,no,yes,sot,no,Drafted; check before launch
+Sea of Thieves,,,Brigantine,3,no,no,,,,
+Sea of Thieves,,,Sloop,2,no,no,,,,
+Dead by Daylight,,,Survivor party,4,yes,no,no,dbd,no,Drafted; check before launch
+Valheim,,,Server,10,yes,no,no,,no,Drafted; check before launch
+Terraria,,,Multiplayer,8,yes,no,no,,no,Drafted; check before launch
+Stardew Valley,,,Co-op farm,4,yes,no,no,,no,Drafted; check before launch
+It Takes Two,,,Co-op,2,yes,no,no,,no,Drafted; check before launch
+Split Fiction,,,Co-op,2,yes,no,no,,no,Drafted; check before launch
+Overcooked! 2,,,Kitchen,4,yes,no,no,overcooked,no,Drafted; check before launch
+Fall Guys,,,Squads,4,yes,no,no,,no,Drafted; check before launch
+Fall Guys,,,Duos,2,no,no,,,,
+Marvel Rivals,,,Quick Match,6,yes,no,yes,rivals,no,Drafted; check before launch
+Marvel Rivals,,,Competitive,6,no,no,,,,
+The Finals,,,Quick Cash,3,yes,no,yes,finals,no,Drafted; check before launch
+The Finals,,,Power Shift,5,no,no,,,,
+Hunt: Showdown 1896,,,Trios,3,yes,no,yes,hunt showdown|hunt,no,Drafted; check before launch
+Hunt: Showdown 1896,,,Duos,2,no,no,,,,
+Escape from Tarkov,,,Raid,5,yes,no,yes,tarkov|eft,no,Drafted; check before launch
+Battlefield 2042,,,Squad,4,yes,no,yes,bf2042,no,Drafted; check before launch
+Battlefield 6,,,Squad,4,yes,no,yes,bf6,no,Drafted; check before launch
+Halo Infinite,,,Quick Play,4,yes,no,yes,halo,no,Drafted; check before launch
+Halo Infinite,,,Ranked Arena,4,no,no,,,,
+Diablo IV,,,Party,4,yes,no,no,diablo 4|d4,no,Drafted; check before launch
+Path of Exile 2,,,Party,6,yes,no,no,poe2|poe 2,no,Drafted; check before launch
+Lost Ark,,,Party,4,yes,no,no,,no,Drafted; check before launch
+Lost Ark,,,Raid,8,no,no,,,,
+Genshin Impact,,,Co-op,4,yes,no,no,genshin,no,Drafted; check before launch
+Warframe,,,Squad,4,yes,no,no,,no,Drafted; check before launch
+Payday 3,,,Heist,4,yes,no,yes,pd3,no,Drafted; check before launch
+Payday 2,,,Heist,4,yes,no,yes,pd2,no,Drafted; check before launch
+Smite 2,,,Conquest,5,yes,no,no,smite,no,Drafted; check before launch
+Deadlock,,,Match,6,yes,no,no,,no,Drafted; check before launch
+Teamfight Tactics,,,Double Up,2,yes,no,no,tft,no,Drafted; check before launch
+Teamfight Tactics,,,Normal,8,no,no,,,,
+Palworld,,,Co-op world,4,yes,no,no,,no,Drafted; check before launch
+Don't Starve Together,,,Server,6,yes,no,no,dst,no,Drafted; check before launch
+Risk of Rain 2,,,Run,4,yes,no,no,ror2,no,Drafted; check before launch
+Borderlands 3,,,Co-op,4,yes,no,no,bl3,no,Drafted; check before launch
+Borderlands 4,,,Co-op,4,yes,no,no,bl4,no,Drafted; check before launch
+Remnant II,,,Co-op,3,yes,no,no,remnant 2,no,Drafted; check before launch
+Baldur's Gate 3,,,Party,4,yes,no,no,bg3,no,Drafted; check before launch
+Divinity: Original Sin 2,,,Party,4,yes,no,no,dos2,no,Drafted; check before launch
+Sid Meier's Civilization VI,,,Multiplayer game,12,yes,no,no,civ 6|civ vi|civilization vi|civilization 6,no,Drafted; check before launch
+Age of Empires II: Definitive Edition,,,Multiplayer game,8,yes,no,no,aoe2|aoe2 de|age of empires 2,no,Drafted; check before launch
+Age of Empires IV,,,Multiplayer game,8,yes,no,no,aoe4|age of empires 4,no,Drafted; check before launch
+Warhammer: Vermintide 2,,,Mission,4,yes,no,no,vermintide|vt2,no,Drafted; check before launch
+"Warhammer 40,000: Darktide",,,Mission,4,yes,no,no,darktide,no,Drafted; check before launch
+"Warhammer 40,000: Space Marine 2",,,Operations,3,yes,no,no,space marine 2|sm2,no,Drafted; check before launch
+"Warhammer 40,000: Space Marine 2",,,Eternal War,6,no,no,,,,
+Ready or Not,,,Mission,5,yes,no,yes,,no,Drafted; check before launch
+Satisfactory,,,Co-op factory,4,yes,no,no,,no,Drafted; check before launch
+Paladins,,,Casual,5,yes,no,no,,no,Drafted; check before launch
+Paladins,,,Competitive,5,no,no,,,,
+Splatoon 3,,,Turf War,4,yes,no,no,,no,Drafted; check before launch
+Mario Kart 8 Deluxe,,,Friend room,12,yes,no,no,mk8|mario kart 8,no,Drafted; check before launch
+Super Smash Bros. Ultimate,,,Arena,8,yes,no,no,smash|ssbu|smash ultimate,no,Drafted; check before launch
+Animal Crossing: New Horizons,,,Island visit,8,yes,no,no,acnh|animal crossing,no,Drafted; check before launch
+Pokémon Unite,,,Standard,5,yes,no,no,pokemon unite,no,Drafted; check before launch
+Pokémon Unite,,,Ranked,5,no,no,,,,
+Grounded,,,Co-op,4,yes,no,no,,no,Drafted; check before launch
+7 Days to Die,,,Server,8,yes,no,no,7dtd,no,Drafted; check before launch
+Sons of the Forest,,,Co-op,8,yes,no,no,sotf,no,Drafted; check before launch
+The Forest,,,Co-op,8,yes,no,no,,no,Drafted; check before launch
+Content Warning,,,Crew,4,yes,no,yes,,no,Drafted; check before launch
+R.E.P.O.,,,Crew,6,yes,no,yes,repo,no,Drafted; check before launch
+Peak,,,Climb,4,yes,no,yes,,no,Drafted; check before launch
+Chained Together,,,Climb,4,yes,no,no,,no,Drafted; check before launch
+Golf With Your Friends,,,Course,12,yes,no,no,gwyf,no,Drafted; check before launch
+Brawl Stars,,,Trios,3,yes,no,no,,no,Drafted; check before launch
+Team Fortress 2,,,Casual,6,yes,no,yes,tf2,no,Drafted; check before launch
+Guild Wars 2,,,Party,5,yes,no,no,gw2,no,Drafted; check before launch
+Guild Wars 2,,,Raid squad,10,no,no,,,,
+The Elder Scrolls Online,,,Group,4,yes,no,no,eso,no,Drafted; check before launch
+The Elder Scrolls Online,,,Trial,12,no,no,,,,
+New World: Aeternum,,,Group,5,yes,no,no,new world,no,Drafted; check before launch
+Tom Clancy's The Division 2,,,Group,4,yes,no,yes,division 2|the division 2,no,Drafted; check before launch
+Tom Clancy's The Division 2,,,Raid,8,no,no,,,,
+Naraka: Bladepoint,,,Trios,3,yes,no,no,naraka,no,Drafted; check before launch
+Minecraft Dungeons,,,Co-op,4,yes,no,no,,no,Drafted; check before launch
+EA Sports FC 25,,,Rush,4,yes,no,no,fc 25|fc25|fifa,no,Drafted; check before launch
+EA Sports FC 25,,,Clubs,11,no,no,,,,
+EA Sports FC 25,,,Co-op Seasons,2,no,no,,,,
+Rust,,,Team,8,yes,no,yes,,no,Drafted; check before launch
