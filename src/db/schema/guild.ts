@@ -15,7 +15,7 @@ import { snowflake } from '../columns.js';
 export const notifyViaEnum = pgEnum('notify_via', ['dm', 'channel']);
 export const categoryKindEnum = pgEnum('category_kind', ['lobby', 'gamenight', 'hangout', 'watch']);
 
-const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const now = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
 
 export const guildSettings = pgTable(
   'guild_settings',
@@ -29,11 +29,11 @@ export const guildSettings = pgTable(
     maxSquadCap: integer('max_squad_cap').notNull().default(7),
     notifyVia: notifyViaEnum('notify_via').notNull().default('dm'),
     timezone: text('timezone').notNull().default('UTC'),
-    joinedAt: now(),
+    joinedAt: now('joined_at'),
     // Set when the bot leaves. The row stays so settings return if the bot is re-added.
     leftAt: timestamp('left_at', { withTimezone: true }),
-    createdAt: now(),
-    updatedAt: now().$onUpdate(() => new Date()),
+    createdAt: now('created_at'),
+    updatedAt: now('updated_at').$onUpdate(() => new Date()),
   },
   (t) => [
     check('empty_vc_ttl_min_range', sql`${t.emptyVcTtlMin} BETWEEN 1 AND 60`),
