@@ -41,11 +41,37 @@ export async function addJob<N extends JobName>(
   return job.id;
 }
 
-/** Safe on every startup: re-running with the same ID updates the schedule, never duplicates it. */
-export async function registerSchedulers(queue: Queue): Promise<void> {
+/** The nightly IGDB refresh, at a quiet hour. */
+export const CATALOG_IMPORT_PATTERN = '0 4 * * *';
+
+/**
+ * Safe on every startup: re-running with the same ID updates the schedule, never duplicates it.
+ * The catalog refresh is scheduled only when IGDB credentials are set, and removed otherwise.
+ */
+export async function registerSchedulers(
+  queue: Queue,
+  { catalogImport }: { catalogImport: boolean } = { catalogImport: false },
+): Promise<void> {
   await queue.upsertJobScheduler(
     'system.sweep',
     { every: SWEEP_INTERVAL_MS },
     { name: 'system.sweep', data: {}, opts: { ...defaultJobOptions, attempts: 1 } },
   );
+  if (catalogImport) {
+    await queue.upsertJobScheduler(
+      'catalog.import',
+      { pattern: CATALOG_IMPORT_PATTERN, tz: 'UTC' },
+      {
+        name: 'catalog.import',
+        data: { kind: 'incremental' },
+        opts: {
+          ...defaultJobOptions,
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 60_000 },
+        },
+      },
+    );
+  } else {
+    await queue.removeJobScheduler('catalog.import');
+  }
 }

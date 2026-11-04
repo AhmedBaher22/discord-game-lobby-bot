@@ -24,14 +24,29 @@ export const databaseEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 
-export const appEnvSchema = discordEnvSchema.extend({
-  ...databaseEnvSchema.shape,
-  REDIS_URL: z.url({ protocol: /^rediss?$/ }),
-  PROCESS_ROLE: z.enum(['all', 'bot', 'worker']).default('all'),
-  HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(8080),
-  LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('info'),
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+export const igdbEnvSchema = z.object({
+  IGDB_CLIENT_ID: z.string().min(1),
+  IGDB_CLIENT_SECRET: z.string().min(1),
 });
+
+export const appEnvSchema = discordEnvSchema
+  .extend({
+    ...databaseEnvSchema.shape,
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    PROCESS_ROLE: z.enum(['all', 'bot', 'worker']).default('all'),
+    HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+    LOG_LEVEL: z
+      .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'])
+      .default('info'),
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // Optional: without them the catalog works from the hand-checked list, with no IGDB import.
+    IGDB_CLIENT_ID: optional(z.string().min(1)),
+    IGDB_CLIENT_SECRET: optional(z.string().min(1)),
+  })
+  .refine((env) => (env.IGDB_CLIENT_ID === undefined) === (env.IGDB_CLIENT_SECRET === undefined), {
+    message: 'set both IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, or neither',
+    path: ['IGDB_CLIENT_SECRET'],
+  });
 
 export type AppEnv = z.infer<typeof appEnvSchema>;
 

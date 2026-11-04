@@ -8,6 +8,7 @@ function handlers(): JobHandlers {
     'system.sweep': vi.fn(async () => undefined),
     'system.test-message': vi.fn(async () => undefined),
     'system.delete-probe-channel': vi.fn(async () => undefined),
+    'catalog.import': vi.fn(async () => undefined),
   };
 }
 

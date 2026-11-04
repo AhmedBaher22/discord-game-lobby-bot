@@ -17,6 +17,7 @@ function recordingHandlers() {
     'system.delete-probe-channel': vi.fn(async ({ channelId: id }) => {
       deleted.push(id);
     }),
+    'catalog.import': vi.fn(async () => undefined),
   };
   return { deleted, handlers };
 }
