@@ -65,6 +65,12 @@ describe('command definitions', () => {
         'config notify-via',
         'config timezone',
         'config view',
+        'game add',
+        'game add-mode',
+        'game overrides',
+        'game remove',
+        'game reset',
+        'game set-size',
         'test-job',
       ].sort(),
     );
@@ -74,13 +80,13 @@ describe('command definitions', () => {
 describe('planDeployment', () => {
   it('in dev, keeps DM commands global and the rest on the test server', () => {
     const plan = planDeployment(commands, 'dev');
-    expect(plan.global.map((c) => c.name)).toEqual(['ping']);
+    expect(plan.global.map((c) => c.name)).toEqual(['ping', 'game']);
     expect(plan.guild.map((c) => c.name)).toEqual(['admin']);
   });
 
   it('in production, makes everything global', () => {
     const plan = planDeployment(commands, 'prod');
-    expect(plan.global.map((c) => c.name).sort()).toEqual(['admin', 'ping']);
+    expect(plan.global.map((c) => c.name).sort()).toEqual(['admin', 'game', 'ping']);
     expect(plan.guild).toEqual([]);
   });
 

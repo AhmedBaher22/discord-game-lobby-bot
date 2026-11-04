@@ -26,6 +26,7 @@ import { CATEGORY_PERMISSIONS, REQUIRED_PERMISSIONS, missingPermissions } from '
 import { checkDatabase, checkRedis } from '../services.js';
 import type { AppContext, Command } from '../types.js';
 import { formatCheckReport, pickProbeCategory, type CategoryFact } from './admin-check.js';
+import { addGameGroup, autocompleteGame, handleGame } from './admin-game.js';
 
 export const PROBE_CHANNEL_TTL_SECONDS = 120;
 const TEST_JOB_MAX_SECONDS = 600;
@@ -169,6 +170,7 @@ const data = new SlashCommandBuilder()
       )
       .addSubcommand((sub) => sub.setName('list').setDescription('List configured categories')),
   )
+  .addSubcommandGroup(addGameGroup)
   .addSubcommand((sub) =>
     sub
       .setName('check')
@@ -463,9 +465,16 @@ export const adminCommand: Command = {
     const group = interaction.options.getSubcommandGroup(false);
     if (group === 'config') return handleConfig(interaction, guild, ctx);
     if (group === 'category') return handleCategory(interaction, guild, ctx);
+    if (group === 'game') return handleGame(interaction, guild, ctx);
     const sub = interaction.options.getSubcommand();
     if (sub === 'check') return handleCheck(interaction, guild, ctx);
     if (sub === 'test-job') return handleTestJob(interaction, ctx);
     throw new Error(`Unknown admin subcommand: ${sub}`);
+  },
+  async autocomplete(interaction, ctx) {
+    // Suggestions only list games; changing anything is still checked in execute.
+    if (interaction.options.getSubcommandGroup(false) === 'game')
+      return autocompleteGame(interaction, ctx);
+    await interaction.respond([]);
   },
 };

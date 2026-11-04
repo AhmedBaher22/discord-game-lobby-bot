@@ -1,12 +1,12 @@
 import { Events } from 'discord.js';
 import { markGuildJoined, markGuildLeft, syncGuilds } from '../domain/guild-settings/service.js';
-import { commands } from './commands/index.js';
+import { commands, components } from './commands/index.js';
 import { createRouter } from './router.js';
 import type { AppContext } from './types.js';
 
 export function registerEvents(ctx: AppContext): void {
   const { client, db, logger } = ctx;
-  const route = createRouter(commands, [], ctx);
+  const route = createRouter(commands, components, ctx);
 
   client.once(Events.ClientReady, (ready) => {
     logger.info({ user: ready.user.tag, guilds: ready.guilds.cache.size }, 'Discord connected');
