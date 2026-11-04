@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting review. No implementation has started. |
+| **Status** | Implemented on `milestone/m2-game-catalog`. See the [results](M2-results.md). |
 | **Branch** | `milestone/m2-game-catalog`, created from `main` and pushed to GitHub |
 | **Budget** | 22 hours planned against 20 in the original plan. Section 11 has the options. |
 | **Result** | Every multiplayer game is searchable, and the bot knows each game's party size per mode, per server |

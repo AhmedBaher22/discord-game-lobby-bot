@@ -30,6 +30,15 @@ cp .env.example .env
 
 Fill in `DISCORD_TOKEN`, `DISCORD_APP_ID` and `DEV_GUILD_ID`. Keep the token out of chat, code and screenshots. `.env` is ignored by git.
 
+## 3b. IGDB keys (optional)
+
+The bot works without them, using only the hand-checked list. With them, it imports thousands of multiplayer games with covers and popularity.
+
+1. Sign in to [Twitch](https://www.twitch.tv) and turn on two-factor authentication (Settings, Security and Privacy).
+2. At the [Twitch developer console](https://dev.twitch.tv/console), choose **Register Your Application**: any name, OAuth Redirect URL `http://localhost`, category **Application Integration**, client type **Confidential**.
+3. Open the application, copy the **Client ID**, and create a **New Secret**.
+4. Put them in `.env` as `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`.
+
 ## 4. Start services and the bot
 
 ```bash
@@ -38,6 +47,18 @@ docker compose up -d postgres redis
 
 ```bash
 npm run db:migrate
+```
+
+Load the hand-checked game list:
+
+```bash
+npm run catalog:curated
+```
+
+With IGDB keys, import the full catalog (a few minutes the first time):
+
+```bash
+npm run catalog:import -- --full
 ```
 
 ```bash
@@ -63,6 +84,7 @@ Everything from here happens **inside Discord**, in the message box of any text 
 1. `/ping` should report the database and Redis as OK.
 2. `/admin category add kind:lobby category:Lobbies label:Games`
 3. `/admin check` should report no failures.
+4. `/game search`, then type `league` and pick League of Legends. The card lists its modes at 5 players.
 
 ## 6. Live checks
 
@@ -94,4 +116,7 @@ Open the printed invite within an hour. The activity starts in that voice channe
 | `/ping` isn't listed | Run `npm run commands:deploy`, then restart Discord. Global commands can take a little longer to appear. |
 | `/admin` isn't listed | Check `DEV_GUILD_ID` and that your account has Manage Server |
 | "Invalid environment" on startup | The message names the variable to fix |
+| "Invalid environment ... IGDB_CLIENT_ID: missing" from `catalog:import` | Add the IGDB keys from step 3b |
+| "Twitch refused the IGDB credentials" | Recheck the Client ID, or create a new secret |
+| `/game search` lists nothing | Run `npm run catalog:curated` |
 | Can't connect to Postgres or Redis | Run `docker compose up -d postgres redis` |
