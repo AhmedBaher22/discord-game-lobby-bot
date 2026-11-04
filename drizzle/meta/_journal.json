@@ -8,6 +8,27 @@
       "when": 1793498824044,
       "tag": "0000_guild_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793751391102,
+      "tag": "0001_enable_pg_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793752268371,
+      "tag": "0002_snake_case_guild_timestamps",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793752270701,
+      "tag": "0003_game_catalog",
+      "breakpoints": true
     }
   ]
 }
