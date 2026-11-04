@@ -60,7 +60,8 @@ export const game = pgTable(
       .where(sql`${t.guildId} IS NOT NULL`),
     index('game_search_trgm').using('gin', t.searchName.op('gin_trgm_ops')),
     index('game_search_prefix').on(t.searchName.op('text_pattern_ops')),
-    index('game_popularity_idx').on(t.popularity.desc()),
+    // Hand-checked first, then most played: lets empty and short searches read the top games in order.
+    index('game_rank_idx').on(t.curated.desc(), t.popularity.desc()),
     index('game_guild_idx').on(t.guildId),
     index('game_slug_idx').on(t.slug),
     check('game_origin', sql`${t.igdbId} IS NULL OR ${t.guildId} IS NULL`),

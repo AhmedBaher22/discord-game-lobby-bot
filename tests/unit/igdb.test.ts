@@ -9,26 +9,36 @@ import { z } from 'zod';
 const logger = pino({ level: 'silent' });
 
 describe('RateLimiter', () => {
-  it('spaces starts evenly and never runs more than allowed at once', async () => {
-    const limiter = new RateLimiter({ perSecond: 50, maxInFlight: 3 });
-    const starts: number[] = [];
+  it("spaces starts at IGDB's 4 per second", async () => {
+    // With the clock frozen, each call must wait 250 ms longer than the one before it.
+    const waits: number[] = [];
+    const limiter = new RateLimiter({
+      perSecond: 4,
+      maxInFlight: 8,
+      now: () => 0,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+    });
+    await Promise.all(Array.from({ length: 6 }, () => limiter.run(async () => undefined)));
+    expect(waits).toEqual([250, 500, 750, 1000, 1250]);
+  });
+
+  it('never runs more than allowed at once', async () => {
+    const limiter = new RateLimiter({ perSecond: 1000, maxInFlight: 3 });
     let running = 0;
     let peak = 0;
     await Promise.all(
       Array.from({ length: 12 }, () =>
         limiter.run(async () => {
-          starts.push(performance.now());
           running += 1;
           peak = Math.max(peak, running);
-          await new Promise((resolve) => setTimeout(resolve, 60));
+          await new Promise((resolve) => setTimeout(resolve, 20));
           running -= 1;
         }),
       ),
     );
-    expect(peak).toBeLessThanOrEqual(3);
-    const gaps = starts.slice(1).map((t, i) => t - (starts[i] as number));
-    // 50 per second means 20 ms apart; allow a little timer jitter.
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(15);
+    expect(peak).toBe(3);
   });
 
   it('keeps going after a task fails', async () => {

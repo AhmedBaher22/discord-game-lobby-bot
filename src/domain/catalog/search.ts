@@ -39,7 +39,10 @@ const toHit = (row: Row): SearchHit => ({
 });
 
 // Hand-checked games first, then what people actually play, then the shorter, more canonical name.
-const tieBreak = sql.raw('g.curated DESC, g.popularity DESC, length(g.name), g.name');
+// NULLS LAST matches game_rank_idx; without it Postgres can't use the index and sorts every row.
+const RANK = 'curated DESC NULLS LAST, popularity DESC NULLS LAST';
+const tieBreak = sql.raw(`g.${RANK.replace(', ', ', g.')}, length(g.name), g.name`);
+const rankOrder = sql.raw(`g.${RANK.replace(', ', ', g.')}`);
 
 /**
  * Three stages, tested on 150,000 games: an empty query lists popular games; 1-2 letters match
@@ -55,22 +58,27 @@ export async function searchGames(
   const q = normalizeName(query);
 
   if (q.length === 0) {
+    // Ordered to match game_rank_idx, so only the top rows are read.
     const { rows } = await db.execute<Row>(sql`
       SELECT g.id, g.name, g.release_year, g.guild_id FROM game g
       WHERE ${visible('g', guildId)}
-      ORDER BY ${tieBreak} LIMIT ${limit}`);
+      ORDER BY ${rankOrder} LIMIT ${limit}`);
     return rows.map(toHit);
   }
 
   if (q.length < SHORT_QUERY) {
+    // One letter can match thousands of names. Each branch takes only its best candidates
+    // (names in game_rank_idx order, aliases exact first), so nothing large is ever sorted.
     const { rows } = await db.execute<Row>(sql`
-      SELECT g.id, g.name, g.release_year, g.guild_id, max(m.exact) AS exact FROM (
-        SELECT g.id, (g.search_name = ${q})::int AS exact FROM game g
-        WHERE g.search_name LIKE ${q + '%'} AND ${visible('g', guildId)}
+      SELECT g.id, g.name, g.release_year, g.guild_id FROM (
+        (SELECT g.id, (g.search_name = ${q})::int AS exact FROM game g
+         WHERE g.search_name LIKE ${q + '%'} AND ${visible('g', guildId)}
+         ORDER BY ${rankOrder} LIMIT ${limit * 2})
         UNION ALL
-        SELECT a.game_id, (a.search_alias = ${q})::int FROM game_alias a
-        JOIN game g ON g.id = a.game_id
-        WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', guildId)}
+        (SELECT a.game_id, (a.search_alias = ${q})::int FROM game_alias a
+         JOIN game g ON g.id = a.game_id
+         WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', guildId)}
+         ORDER BY a.search_alias = ${q} DESC LIMIT ${limit * 2})
       ) m JOIN game g ON g.id = m.id
       GROUP BY g.id
       ORDER BY max(m.exact) DESC, ${tieBreak} LIMIT ${limit}`);
@@ -78,9 +86,11 @@ export async function searchGames(
   }
 
   const contains = `%${q}%`;
+  // Each candidate carries the columns it is ranked and shown by, so nothing is looked up twice.
+  const columns = sql.raw('g.id, g.name, g.release_year, g.guild_id, g.curated, g.popularity');
   const { rows: main } = await db.execute<Row>(sql`
     WITH hits AS (
-      SELECT g.id, CASE
+      SELECT ${columns}, CASE
           WHEN g.search_name = ${q} THEN 1.0
           WHEN g.search_name LIKE ${q + '%'} THEN 0.9
           WHEN g.search_name LIKE ${'% ' + q + '%'} THEN 0.75
@@ -90,16 +100,13 @@ export async function searchGames(
       -- planner to scan every row (130 ms on 150,000 games); near misses go to the typo pass.
       WHERE g.search_name LIKE ${contains} AND ${visible('g', guildId)}
       UNION ALL
-      SELECT a.game_id, CASE
-          WHEN a.search_alias = ${q} THEN 1.0
-          WHEN a.search_alias LIKE ${q + '%'} THEN 0.85
-          ELSE similarity(${q}, a.search_alias) * 0.6 END
+      SELECT ${columns}, CASE WHEN a.search_alias = ${q} THEN 1.0 ELSE 0.85 END
       FROM game_alias a JOIN game g ON g.id = a.game_id
-      WHERE (a.search_alias LIKE ${q + '%'} OR a.search_alias % ${q}) AND ${visible('g', guildId)}
-    )
-    SELECT g.id, g.name, g.release_year, g.guild_id FROM hits h JOIN game g ON g.id = h.id
-    GROUP BY g.id
-    ORDER BY max(h.score) DESC, ${tieBreak} LIMIT ${limit}`);
+      WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', guildId)}
+    ),
+    best AS (SELECT DISTINCT ON (id) * FROM hits ORDER BY id, score DESC)
+    SELECT g.id, g.name, g.release_year, g.guild_id FROM best g
+    ORDER BY g.score DESC, ${tieBreak} LIMIT ${limit}`);
 
   const hits = main.map(toHit);
   // The typo pass only runs when nothing matched: it reads many more rows, and when the normal

@@ -29,6 +29,13 @@
       "when": 1793752270701,
       "tag": "0003_game_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793752995900,
+      "tag": "0004_game_rank_index",
+      "breakpoints": true
     }
   ]
 }
