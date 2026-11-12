@@ -1,24 +1,26 @@
 # Milestone 2: Results
 
-Recorded on 2026-11-04. "Pending" means not yet run.
+Automated checks recorded on 2026-11-04; live Discord checks run on 2026-11-12 on the test server, with two accounts.
+
+**Status: complete, except the real IGDB import (check 9), which waits for IGDB keys from the client.** The catalog works fully without it, from the hand-checked list.
 
 ## Acceptance checklist
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Searching "league" gives League of Legends at 5 | Passed in tests. Live in Discord: pending |
-| 2 | A multi-mode game shows a mode dropdown | Passed in tests. Live in Discord: pending |
-| 3 | A 16-player mode resolves to 7 | Passed in tests (any mode above the cap is capped, shown as "capped from 16") |
+| 1 | Searching "league" gives League of Legends at 5 | Passed, live: Normal, Ranked Flex and ARAM at 5; Ranked Solo/Duo and Arena at 2 |
+| 2 | A multi-mode game shows a mode dropdown | Passed, live: picking ARAM moved the ▶ marker and the dropdown selection |
+| 3 | A 16-player mode resolves to 7 | Passed in tests, and live: World of Warcraft Raid showed "7 players (capped from 20)" and Battleground "7 players (capped from 10)" |
 | 4 | Typos and short names work | Passed in tests: "lol", "cs", "wow", "r6", "valorent", "fortnight", "overwach". "legnds" offers both League of Legends and Apex Legends; with IGDB popularity the more played one leads. |
-| 5 | Search works in DMs | Passed in tests. Live in Discord: pending |
-| 6 | An override affects one server only | Passed in tests. Live in Discord: pending |
-| 7 | A server's own game works | Passed in tests. Live in Discord: pending |
-| 8 | Non-admins can't change sizes | Same permission check as M1's `/admin`. Live in Discord: pending |
-| 9 | The full import runs | **Pending: needs IGDB keys.** Passed against a fake IGDB built from IGDB's documentation, including paging, retries and token refresh. |
+| 5 | Search works in DMs | Passed, live: in a DM, Raid showed 20 and Battleground 10, uncapped, with the DM note |
+| 6 | An override affects one server only | Passed, live: Raid set to 8 showed "8 players (set by this server)" on the server and 20 in the DM; `overrides` listed it and `reset` removed it |
+| 7 | A server's own game works | Passed, live: WoW Ascension appeared on the server marked "this server", not in the DM; `remove` deleted it |
+| 8 | Non-admins can't change sizes | Passed, live: the second account could use `/game search` but wasn't offered `/admin` |
+| 9 | The full import runs | **Pending: needs IGDB keys, which the client will provide (Twitch phone verification failed on our side).** Passed against a fake IGDB built from IGDB's documentation, including paging, retries and token refresh. |
 | 10 | Hand-checked sizes survive imports | Passed in tests, including a full re-import with changed IGDB data |
 | 11 | Search is fast | Passed: normal searches under 50 ms over 150,000 games; searches that need the typo pass under 150 ms (see Numbers) |
 | 12 | IGDB is credited | Passed in tests: every card for an IGDB game carries "Game data: IGDB.com" |
-| 13 | CI passes | See the branch on GitHub |
+| 13 | CI passes | Passed on the branch and on `main` |
 
 ## Numbers
 
@@ -45,7 +47,7 @@ Recorded on 2026-11-04. "Pending" means not yet run.
 | The import tool would have crashed in the production image (pretty logs need a development package) | Logs follow `NODE_ENV` |
 | Terminal tools showed stack traces for setup mistakes | They print one plain message |
 
-## Still to verify live
+## Still to do after Milestone 2
 
-1. The first real IGDB import: game count, duration, which hand-checked games link, and how IGDB's numbers look for popular games.
-2. In Discord: `/game search` in a server and a DM, the mode dropdown, `/admin game set-size` seen from a second server or a DM, a server game, and a non-admin refused.
+1. **The first real IGDB import**, when the client sends keys: add them to `.env`, run `npm run catalog:import -- --full`, and record the game count, duration, unlinked hand-checked games, and how IGDB's numbers look for popular games. The nightly refresh starts by itself once keys are set.
+2. **Checking the drafted party sizes:** all 95 games in `data/catalog/curated.csv` are marked unverified. Someone who plays them should check them before launch.
