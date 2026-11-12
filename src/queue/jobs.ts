@@ -14,6 +14,7 @@ export const jobSchemas = {
     delaySeconds: z.number().int().positive(),
   }),
   'system.delete-probe-channel': z.object({ channelId: snowflake }),
+  'catalog.import': z.object({ kind: z.enum(['full', 'incremental']) }),
 } as const;
 
 export type JobName = keyof typeof jobSchemas;

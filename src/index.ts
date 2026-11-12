@@ -11,6 +11,8 @@ import { createProducerConnection, createWorkerConnection } from './queue/connec
 import { createJobHandlers } from './queue/handlers/index.js';
 import { createSystemQueue, registerSchedulers } from './queue/queues.js';
 import { createWorker } from './queue/worker.js';
+import { IgdbClient } from './integrations/igdb/client.js';
+import { runCatalogImport } from './integrations/igdb/importer.js';
 
 const SHUTDOWN_TIMEOUT_MS = 15_000;
 
@@ -20,7 +22,7 @@ async function main(): Promise<void> {
   const logger = createLogger({
     level: env.LOG_LEVEL,
     pretty: env.NODE_ENV !== 'production',
-    secrets: [env.DISCORD_TOKEN, env.DATABASE_URL, env.REDIS_URL],
+    secrets: [env.DISCORD_TOKEN, env.DATABASE_URL, env.REDIS_URL, env.IGDB_CLIENT_SECRET ?? ''],
   });
 
   const runsBot = env.PROCESS_ROLE !== 'worker';
@@ -42,14 +44,32 @@ async function main(): Promise<void> {
 
   let worker: Worker | undefined;
   if (runsWorker) {
-    const handlers = createJobHandlers({ rest: createRestClient(env.DISCORD_TOKEN), logger });
+    const igdb =
+      env.IGDB_CLIENT_ID && env.IGDB_CLIENT_SECRET
+        ? new IgdbClient({
+            clientId: env.IGDB_CLIENT_ID,
+            clientSecret: env.IGDB_CLIENT_SECRET,
+            redis,
+            logger,
+          })
+        : undefined;
+    if (!igdb) logger.info('IGDB not configured: the catalog uses the hand-checked list only');
+    const handlers = createJobHandlers({
+      rest: createRestClient(env.DISCORD_TOKEN),
+      logger,
+      catalogImport: igdb
+        ? async (kind) => {
+            await runCatalogImport({ db, igdb, logger, kind });
+          }
+        : undefined,
+    });
     worker = createWorker({
       connection: createWorkerConnection(env.REDIS_URL, logger),
       handlers,
       logger,
     });
     await worker.waitUntilReady();
-    await registerSchedulers(queue);
+    await registerSchedulers(queue, { catalogImport: igdb !== undefined });
     checks.worker = () => worker?.isRunning() ?? false;
     logger.info('Worker running');
   }

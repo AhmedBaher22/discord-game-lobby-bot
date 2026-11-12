@@ -1,0 +1,277 @@
+{
+  "id": "a3543bab-5617-4052-a42f-820ca5e26680",
+  "prevId": "67d654de-62c0-4b14-b4a0-a46bb9f238fc",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.guild_category": {
+      "name": "guild_category",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "guild_id": {
+          "name": "guild_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "category_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "guild_category_guild_category_kind_uq": {
+          "name": "guild_category_guild_category_kind_uq",
+          "columns": [
+            {
+              "expression": "guild_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "category_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "guild_category_guild_kind_idx": {
+          "name": "guild_category_guild_kind_idx",
+          "columns": [
+            {
+              "expression": "guild_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "guild_category_guild_id_guild_settings_guild_id_fk": {
+          "name": "guild_category_guild_id_guild_settings_guild_id_fk",
+          "tableFrom": "guild_category",
+          "columnsFrom": [
+            "guild_id"
+          ],
+          "tableTo": "guild_settings",
+          "columnsTo": [
+            "guild_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.guild_settings": {
+      "name": "guild_settings",
+      "schema": "",
+      "columns": {
+        "guild_id": {
+          "name": "guild_id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "lobby_channel_id": {
+          "name": "lobby_channel_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "not_playing_role_id": {
+          "name": "not_playing_role_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "empty_vc_ttl_min": {
+          "name": "empty_vc_ttl_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 10
+        },
+        "escalation_min": {
+          "name": "escalation_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 6
+        },
+        "hangout_cap": {
+          "name": "hangout_cap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "max_squad_cap": {
+          "name": "max_squad_cap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "notify_via": {
+          "name": "notify_via",
+          "type": "notify_via",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'dm'"
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'UTC'"
+        },
+        "joined_at": {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "left_at": {
+          "name": "left_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "empty_vc_ttl_min_range": {
+          "name": "empty_vc_ttl_min_range",
+          "value": "\"guild_settings\".\"empty_vc_ttl_min\" BETWEEN 1 AND 60"
+        },
+        "escalation_min_range": {
+          "name": "escalation_min_range",
+          "value": "\"guild_settings\".\"escalation_min\" BETWEEN 1 AND 60"
+        },
+        "hangout_cap_range": {
+          "name": "hangout_cap_range",
+          "value": "\"guild_settings\".\"hangout_cap\" BETWEEN 2 AND 99"
+        },
+        "max_squad_cap_range": {
+          "name": "max_squad_cap_range",
+          "value": "\"guild_settings\".\"max_squad_cap\" BETWEEN 2 AND 99"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.category_kind": {
+      "name": "category_kind",
+      "schema": "public",
+      "values": [
+        "lobby",
+        "gamenight",
+        "hangout",
+        "watch"
+      ]
+    },
+    "public.notify_via": {
+      "name": "notify_via",
+      "schema": "public",
+      "values": [
+        "dm",
+        "channel"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

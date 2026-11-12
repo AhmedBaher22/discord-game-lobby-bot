@@ -43,7 +43,15 @@ describe('migrations', () => {
       const after = (await count()).rows[0].count;
       await client.end();
 
-      expect(tables.rows.map((r) => r.table_name)).toEqual(['guild_category', 'guild_settings']);
+      expect(tables.rows.map((r) => r.table_name)).toEqual([
+        'catalog_import_run',
+        'game',
+        'game_alias',
+        'game_mode',
+        'guild_category',
+        'guild_mode_override',
+        'guild_settings',
+      ]);
       expect(after).toBe(before);
     } finally {
       await drop();

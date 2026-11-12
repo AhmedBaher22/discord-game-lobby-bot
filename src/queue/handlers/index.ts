@@ -1,6 +1,7 @@
 import { DiscordAPIError, RESTJSONErrorCodes, Routes, type REST } from 'discord.js';
 import { UnrecoverableError } from 'bullmq';
 import type { Logger } from '../../logger.js';
+import { ImportAlreadyRunningError } from '../../integrations/igdb/importer.js';
 import type { JobHandlers } from '../jobs.js';
 
 /** 4xx responses won't change on retry (bad channel, no access). 429 and 5xx may, so they retry. */
@@ -13,8 +14,29 @@ function failForGoodOnClientError(error: unknown): never {
   throw error;
 }
 
-export function createJobHandlers({ rest, logger }: { rest: REST; logger: Logger }): JobHandlers {
+export interface HandlerDeps {
+  rest: REST;
+  logger: Logger;
+  /** Absent when IGDB isn't configured. */
+  catalogImport?: ((kind: 'full' | 'incremental') => Promise<void>) | undefined;
+}
+
+export function createJobHandlers({ rest, logger, catalogImport }: HandlerDeps): JobHandlers {
   return {
+    'catalog.import': async ({ kind }) => {
+      if (!catalogImport) {
+        logger.warn('Catalog import skipped: IGDB_CLIENT_ID and IGDB_CLIENT_SECRET are not set');
+        return;
+      }
+      try {
+        await catalogImport(kind);
+      } catch (error) {
+        // Another run is in progress; retrying would only collide with it again.
+        if (error instanceof ImportAlreadyRunningError) throw new UnrecoverableError(error.message);
+        throw error;
+      }
+    },
+
     'system.sweep': async () => {
       // M4 attaches orphan-channel cleanup here. It also recovers timers lost from Redis.
       logger.debug('Sweep ran');
