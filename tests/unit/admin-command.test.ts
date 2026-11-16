@@ -6,7 +6,7 @@ import {
   type CheckFacts,
 } from '../../src/discord/commands/admin-check.js';
 import { adminCommand, requireManageGuild } from '../../src/discord/commands/admin.js';
-import { commands } from '../../src/discord/commands/index.js';
+import { deployables } from '../../src/discord/commands/index.js';
 import { pingCommand } from '../../src/discord/commands/ping.js';
 import { describeLoginError } from '../../src/discord/client.js';
 import { planDeployment } from '../../src/discord/deploy.js';
@@ -71,6 +71,7 @@ describe('command definitions', () => {
         'game remove',
         'game reset',
         'game set-size',
+        'panel post',
         'test-job',
       ].sort(),
     );
@@ -79,20 +80,45 @@ describe('command definitions', () => {
 
 describe('planDeployment', () => {
   it('in dev, keeps DM commands global and the rest on the test server', () => {
-    const plan = planDeployment(commands, 'dev');
-    expect(plan.global.map((c) => c.name)).toEqual(['ping', 'game']);
-    expect(plan.guild.map((c) => c.name)).toEqual(['admin']);
+    const plan = planDeployment(deployables, 'dev');
+    expect(plan.global.map((c) => c.name)).toEqual([
+      'ping',
+      'game',
+      'games',
+      'notifications',
+      'block',
+      'ignore',
+      'privacy',
+    ]);
+    expect(plan.guild.map((c) => c.name)).toEqual([
+      'admin',
+      'Block in lobbies',
+      'Ignore in lobbies',
+    ]);
   });
 
   it('in production, makes everything global', () => {
-    const plan = planDeployment(commands, 'prod');
-    expect(plan.global.map((c) => c.name).sort()).toEqual(['admin', 'game', 'ping']);
+    const plan = planDeployment(deployables, 'prod');
+    expect(plan.global.map((c) => c.name).sort()).toEqual(
+      [
+        'Block in lobbies',
+        'Ignore in lobbies',
+        'admin',
+        'block',
+        'game',
+        'games',
+        'ignore',
+        'notifications',
+        'ping',
+        'privacy',
+      ].sort(),
+    );
     expect(plan.guild).toEqual([]);
   });
 
   it('never registers a command both ways', () => {
     for (const target of ['dev', 'prod'] as const) {
-      const plan = planDeployment(commands, target);
+      const plan = planDeployment(deployables, target);
       const global = plan.global.map((c) => c.name);
       expect(plan.guild.filter((c) => global.includes(c.name))).toEqual([]);
     }
@@ -146,6 +172,7 @@ describe('formatCheckReport', () => {
     channelCount: 10,
     memberDataOk: true,
     presencesCached: 3,
+    members: { cached: 10, total: 10, loaded: true },
     callerStatus: 'online',
   };
 
@@ -185,6 +212,15 @@ describe('formatCheckReport', () => {
     expect(report).toContain('WARN 480 of 500');
     expect(report).toContain('FAIL Member data');
     expect(report).toContain('WARN Presence data');
+  });
+
+  it('says when the member list is still loading', () => {
+    const report = formatCheckReport({
+      ...healthy,
+      members: { cached: 40, total: 5500, loaded: false },
+    });
+    expect(report).toContain('WARN Member list: still loading (40 of 5500)');
+    expect(formatCheckReport(healthy)).toContain('OK Member list: 10 of 10 loaded');
   });
 
   it('stays under Discord message length with a full category list', () => {

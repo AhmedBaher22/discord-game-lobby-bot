@@ -5,12 +5,15 @@ import type {
   Client,
   ModalSubmitInteraction,
   RESTPostAPIChatInputApplicationCommandsJSONBody,
+  RESTPostAPIContextMenuApplicationCommandsJSONBody,
   AnySelectMenuInteraction,
+  UserContextMenuCommandInteraction,
 } from 'discord.js';
 import type { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Db } from '../db/client.js';
 import type { Logger } from '../logger.js';
+import type { PlayerRuntime } from './players/runtime.js';
 
 export interface AppContext {
   client: Client;
@@ -18,6 +21,7 @@ export interface AppContext {
   redis: Redis;
   queue: Queue;
   logger: Logger;
+  players: PlayerRuntime;
 }
 
 /**
@@ -33,6 +37,13 @@ export interface Command {
   defer: DeferMode;
   execute(interaction: ChatInputCommandInteraction, ctx: AppContext): Promise<void>;
   autocomplete?(interaction: AutocompleteInteraction, ctx: AppContext): Promise<void>;
+}
+
+/** A right-click action on a member, under Apps. Always answered privately. */
+export interface UserMenuCommand {
+  data: RESTPostAPIContextMenuApplicationCommandsJSONBody;
+  deploy: 'global' | 'guild';
+  execute(interaction: UserContextMenuCommandInteraction, ctx: AppContext): Promise<void>;
 }
 
 export type ComponentInteraction =

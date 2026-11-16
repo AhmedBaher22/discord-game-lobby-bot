@@ -27,6 +27,7 @@ import { checkDatabase, checkRedis } from '../services.js';
 import type { AppContext, Command } from '../types.js';
 import { formatCheckReport, pickProbeCategory, type CategoryFact } from './admin-check.js';
 import { addGameGroup, autocompleteGame, handleGame } from './admin-game.js';
+import { addPanelGroup, handlePanel } from './setup-panel.js';
 
 export const PROBE_CHANNEL_TTL_SECONDS = 120;
 const TEST_JOB_MAX_SECONDS = 600;
@@ -171,6 +172,7 @@ const data = new SlashCommandBuilder()
       .addSubcommand((sub) => sub.setName('list').setDescription('List configured categories')),
   )
   .addSubcommandGroup(addGameGroup)
+  .addSubcommandGroup(addPanelGroup)
   .addSubcommand((sub) =>
     sub
       .setName('check')
@@ -434,6 +436,11 @@ async function handleCheck(
     channelCount: guild.channels.channelCountWithoutThreads,
     memberDataOk,
     presencesCached: guild.presences.cache.size,
+    members: {
+      cached: guild.members.cache.size,
+      total: guild.memberCount,
+      loaded: ctx.players.membersLoaded.has(guild.id),
+    },
     callerStatus: guild.presences.cache.get(interaction.user.id)?.status,
   });
   const probe = interaction.options.getBoolean('probe-vc')
@@ -466,6 +473,7 @@ export const adminCommand: Command = {
     if (group === 'config') return handleConfig(interaction, guild, ctx);
     if (group === 'category') return handleCategory(interaction, guild, ctx);
     if (group === 'game') return handleGame(interaction, guild, ctx);
+    if (group === 'panel') return handlePanel(interaction, guild, ctx);
     const sub = interaction.options.getSubcommand();
     if (sub === 'check') return handleCheck(interaction, guild, ctx);
     if (sub === 'test-job') return handleTestJob(interaction, ctx);

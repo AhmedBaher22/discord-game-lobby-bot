@@ -24,7 +24,8 @@
     "probe:watch-together": "tsx src/scripts/probe-watch-together.ts",
     "catalog:import": "tsx src/scripts/catalog-import.ts",
     "catalog:curated": "tsx src/scripts/catalog-curated.ts",
-    "catalog:review-export": "tsx src/scripts/catalog-review-export.ts"
+    "catalog:review-export": "tsx src/scripts/catalog-review-export.ts",
+    "presence:unmatched": "tsx src/scripts/presence-unmatched.ts"
   },
   "dependencies": {
     "bullmq": "6.5.3",

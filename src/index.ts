@@ -5,6 +5,7 @@ import { appEnvSchema, EnvError, loadDotEnv, parseEnv } from './config/env.js';
 import { createDatabase, pingDatabase } from './db/client.js';
 import { createDiscordClient, createRestClient, describeLoginError } from './discord/client.js';
 import { registerEvents } from './discord/events.js';
+import { PlayerRuntime } from './discord/players/runtime.js';
 import { createHealthServer, type HealthChecks } from './health.js';
 import { createLogger } from './logger.js';
 import { createProducerConnection, createWorkerConnection } from './queue/connection.js';
@@ -75,9 +76,10 @@ async function main(): Promise<void> {
   }
 
   let client: Client | undefined;
+  let events: { stop(): Promise<void> } | undefined;
   if (runsBot) {
     client = createDiscordClient();
-    registerEvents({ client, db, redis, queue, logger });
+    events = registerEvents({ client, db, redis, queue, logger, players: new PlayerRuntime(db) });
     checks.discord = () => client?.ws.status === Status.Ready;
   }
 
@@ -98,6 +100,7 @@ async function main(): Promise<void> {
 
     // Stop taking work first, then release what that work depends on.
     await worker?.close();
+    await events?.stop();
     await client?.destroy();
     await promisify(health.close.bind(health))();
     await queue.close();

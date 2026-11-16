@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { MessageFlags, type Interaction, type RepliableInteraction } from 'discord.js';
 import { UserFacingError } from '../errors.js';
-import type { AppContext, Command, ComponentHandler } from './types.js';
+import type { AppContext, Command, ComponentHandler, UserMenuCommand } from './types.js';
 
 export interface ParsedCustomId {
   feature: string;
@@ -42,8 +42,10 @@ export function createRouter(
   commands: readonly Command[],
   components: readonly ComponentHandler[],
   ctx: AppContext,
+  userMenus: readonly UserMenuCommand[] = [],
 ): (interaction: Interaction) => Promise<void> {
   const commandsByName = new Map(commands.map((command) => [command.data.name, command]));
+  const menusByName = new Map(userMenus.map((menu) => [menu.data.name, menu]));
   const componentsByKey = new Map(components.map((c) => [`${c.feature}:${c.action}`, c]));
 
   async function guarded(
@@ -101,6 +103,16 @@ export function createRouter(
           );
         }
         await command.execute(interaction, ctx);
+      });
+      return;
+    }
+
+    if (interaction.isUserContextMenuCommand()) {
+      await guarded(interaction, `menu:${interaction.commandName}`, async () => {
+        const menu = menusByName.get(interaction.commandName);
+        if (!menu) throw new UserFacingError('This action is no longer available.');
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await menu.execute(interaction, ctx);
       });
       return;
     }
