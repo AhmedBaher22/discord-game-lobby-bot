@@ -51,6 +51,11 @@ describe('migrations', () => {
         'guild_category',
         'guild_mode_override',
         'guild_settings',
+        'unmatched_activity_name',
+        'user_game',
+        'user_guild_mute',
+        'user_profile',
+        'user_relation',
       ]);
       expect(after).toBe(before);
     } finally {

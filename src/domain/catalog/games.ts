@@ -17,7 +17,7 @@ import {
   resolvePartySize,
   type ResolvedSize,
 } from './party-size.js';
-import { searchGames } from './search.js';
+import { searchGames, type GameScope } from './search.js';
 
 /** Discord select menus hold 25 options, and each mode is one option. */
 export const MAX_MODES_PER_GAME = 25;
@@ -112,6 +112,19 @@ export async function resolveGameRef(
     throw new UserFacingError(`No game found for "${value}". Pick one from the list as you type.`);
   }
   return view;
+}
+
+/**
+ * The game ID an option names, for checks that happen elsewhere (a game list checks visibility
+ * itself). Typed text falls back to the best search match within the scope.
+ */
+export async function resolveGameId(db: Db, value: string, scope: GameScope): Promise<number> {
+  const match = GAME_REF.exec(value.trim());
+  const id = match ? Number(match[1]) : (await searchGames(db, value, scope, 1))[0]?.id;
+  if (id === undefined) {
+    throw new UserFacingError(`No game found for "${value}". Pick one from the list as you type.`);
+  }
+  return id;
 }
 
 /** Picks a mode by ID or name; a game with one mode needs no choice. */
