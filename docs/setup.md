@@ -85,6 +85,10 @@ Everything from here happens **inside Discord**, in the message box of any text 
 2. `/admin category add kind:lobby category:Lobbies label:Games`
 3. `/admin check` should report no failures.
 4. `/game search`, then type `league` and pick League of Legends. The card lists its modes at 5 players.
+5. **"Not playing" role:** in Server Settings, Roles, create a role called "Not playing" and drag it below the bot's own role. Then run `/admin config not-playing-role role:Not playing`. Members with it get no notices from this server. Discord's Onboarding or Channels & Roles can let members pick it themselves.
+6. **Setup panel:** `/admin panel post channel:#your-channel`, then pin the message. Members press its buttons to set up their games and notifications.
+
+After updating to a new milestone, run `npm run db:migrate` and `npm run commands:deploy` once, then restart the bot.
 
 ## 6. Live checks
 
@@ -119,4 +123,8 @@ Open the printed invite within an hour. The activity starts in that voice channe
 | "Invalid environment ... IGDB_CLIENT_ID: missing" from `catalog:import` | Add the IGDB keys from step 3b |
 | "Twitch refused the IGDB credentials" | Recheck the Client ID, or create a new secret |
 | `/game search` lists nothing | Run `npm run catalog:curated` |
+| `/games`, `/notifications` or `/block` isn't listed | Run `npm run commands:deploy`, then restart Discord |
+| "Block in lobbies" isn't under right-click, Apps | Same: run `npm run commands:deploy`. The menus deploy to the test server. |
+| `/admin check` says the member list is still loading | Wait a minute after startup; a large server loads in chunks of 1,000 |
+| "Your DMs are closed for this server" | In that server's Privacy Settings, allow direct messages, then press Open in DMs again |
 | Can't connect to Postgres or Redis | Run `docker compose up -d postgres redis` |
