@@ -44,6 +44,7 @@ function fakeCommand(name: string, overrides: Record<string, unknown> = {}) {
     replied: false,
     isAutocomplete: () => false,
     isChatInputCommand: () => true,
+    isUserContextMenuCommand: () => false,
     isButton: () => false,
     isAnySelectMenu: () => false,
     isModalSubmit: () => false,

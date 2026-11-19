@@ -1,11 +1,16 @@
-import type { RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
-import type { Command } from './types.js';
+import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord.js';
+
+/** Anything Discord registers as an application command: slash commands and right-click menus. */
+export interface Deployable {
+  data: RESTPostAPIApplicationCommandsJSONBody;
+  deploy: 'global' | 'guild';
+}
 
 export type DeployTarget = 'dev' | 'prod';
 
 export interface DeployPlan {
-  global: RESTPostAPIChatInputApplicationCommandsJSONBody[];
-  guild: RESTPostAPIChatInputApplicationCommandsJSONBody[];
+  global: RESTPostAPIApplicationCommandsJSONBody[];
+  guild: RESTPostAPIApplicationCommandsJSONBody[];
 }
 
 /**
@@ -13,7 +18,7 @@ export interface DeployPlan {
  * development everything else goes to the test server, where updates are instant. A command is
  * never registered both ways, which would show duplicates.
  */
-export function planDeployment(commands: readonly Command[], target: DeployTarget): DeployPlan {
+export function planDeployment(commands: readonly Deployable[], target: DeployTarget): DeployPlan {
   if (target === 'prod') return { global: commands.map((c) => c.data), guild: [] };
   return {
     global: commands.filter((c) => c.deploy === 'global').map((c) => c.data),

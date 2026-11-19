@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { Routes } from 'discord.js';
 import { discordEnvSchema, loadDotEnv, parseEnv } from '../config/env.js';
 import { createRestClient } from '../discord/client.js';
-import { commands } from '../discord/commands/index.js';
+import { deployables } from '../discord/commands/index.js';
 import { planDeployment, type DeployTarget } from '../discord/deploy.js';
 import { UserFacingError } from '../errors.js';
 import { runCli } from './cli.js';
@@ -17,7 +17,7 @@ await runCli(async () => {
     throw new UserFacingError('--target must be dev or prod');
   }
   const target: DeployTarget = values.target;
-  const plan = planDeployment(commands, target);
+  const plan = planDeployment(deployables, target);
   if (target === 'dev' && !env.DEV_GUILD_ID) {
     throw new UserFacingError('DEV_GUILD_ID is required for --target dev. Set it in .env.');
   }

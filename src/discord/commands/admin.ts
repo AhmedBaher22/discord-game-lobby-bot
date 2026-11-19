@@ -27,6 +27,7 @@ import { checkDatabase, checkRedis } from '../services.js';
 import type { AppContext, Command } from '../types.js';
 import { formatCheckReport, pickProbeCategory, type CategoryFact } from './admin-check.js';
 import { addGameGroup, autocompleteGame, handleGame } from './admin-game.js';
+import { addPanelGroup, handlePanel } from './setup-panel.js';
 
 export const PROBE_CHANNEL_TTL_SECONDS = 120;
 const TEST_JOB_MAX_SECONDS = 600;
@@ -171,6 +172,7 @@ const data = new SlashCommandBuilder()
       .addSubcommand((sub) => sub.setName('list').setDescription('List configured categories')),
   )
   .addSubcommandGroup(addGameGroup)
+  .addSubcommandGroup(addPanelGroup)
   .addSubcommand((sub) =>
     sub
       .setName('check')
@@ -219,6 +221,24 @@ function formatSettings(settings: GuildSettings): string {
     `Notify via: ${settings.notifyVia}`,
     `Timezone: ${settings.timezone}`,
   ].join('\n');
+}
+
+/**
+ * The first line of a config reply. The channel and role options are optional, so sending the
+ * command without picking one clears the setting; the reply must say so rather than "Saved".
+ */
+export function describeConfigChange(sub: string, patch: Record<string, unknown>): string {
+  if (sub === 'lobby-channel') {
+    return patch.lobbyChannelId
+      ? `Lobby channel set to <#${String(patch.lobbyChannelId)}>.`
+      : 'Lobby channel cleared, because no channel was picked. To set one, run the command again and fill in the **channel** option.';
+  }
+  if (sub === 'not-playing-role') {
+    return patch.notPlayingRoleId
+      ? `Not-playing role set to <@&${String(patch.notPlayingRoleId)}>. Members with it get no notices from this server.`
+      : 'Not-playing role cleared, because no role was picked. To set one, run the command again and fill in the **role** option.';
+  }
+  return 'Saved.';
 }
 
 async function handleConfig(
@@ -434,6 +454,11 @@ async function handleCheck(
     channelCount: guild.channels.channelCountWithoutThreads,
     memberDataOk,
     presencesCached: guild.presences.cache.size,
+    members: {
+      cached: guild.members.cache.size,
+      total: guild.memberCount,
+      loaded: ctx.players.membersLoaded.has(guild.id),
+    },
     callerStatus: guild.presences.cache.get(interaction.user.id)?.status,
   });
   const probe = interaction.options.getBoolean('probe-vc')
@@ -466,6 +491,7 @@ export const adminCommand: Command = {
     if (group === 'config') return handleConfig(interaction, guild, ctx);
     if (group === 'category') return handleCategory(interaction, guild, ctx);
     if (group === 'game') return handleGame(interaction, guild, ctx);
+    if (group === 'panel') return handlePanel(interaction, guild, ctx);
     const sub = interaction.options.getSubcommand();
     if (sub === 'check') return handleCheck(interaction, guild, ctx);
     if (sub === 'test-job') return handleTestJob(interaction, ctx);

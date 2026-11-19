@@ -23,12 +23,27 @@ interface Row extends Record<string, unknown> {
   guild_id: string | null;
 }
 
-/** Shared games, plus this server's own games. In DMs (no server) only shared games. */
-function visible(alias: string, guildId: string | null): SQL {
+/**
+ * Which servers' own games a search may show, besides shared games: one server, several (a DM
+ * search covers every server the person shares with the bot), or none.
+ */
+export type GameScope = string | null | readonly string[];
+
+export function scopeIds(scope: GameScope): string[] {
+  if (scope === null) return [];
+  return typeof scope === 'string' ? [scope] : [...new Set(scope)];
+}
+
+/** Shared games, plus the own games of the servers in scope. */
+function visible(alias: string, scope: GameScope): SQL {
   const column = sql.raw(`${alias}.guild_id`);
-  return guildId === null
-    ? sql`${column} IS NULL`
-    : sql`(${column} IS NULL OR ${column} = ${guildId})`;
+  const ids = scopeIds(scope);
+  if (ids.length === 0) return sql`${column} IS NULL`;
+  const list = sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`, `,
+  );
+  return sql`(${column} IS NULL OR ${column} IN (${list}))`;
 }
 
 const toHit = (row: Row): SearchHit => ({
@@ -52,7 +67,7 @@ const rankOrder = sql.raw(`g.${RANK.replace(', ', ', g.')}`);
 export async function searchGames(
   db: Db,
   query: string,
-  guildId: string | null,
+  scope: GameScope,
   limit = SEARCH_LIMIT,
 ): Promise<SearchHit[]> {
   const q = normalizeName(query);
@@ -61,7 +76,7 @@ export async function searchGames(
     // Ordered to match game_rank_idx, so only the top rows are read.
     const { rows } = await db.execute<Row>(sql`
       SELECT g.id, g.name, g.release_year, g.guild_id FROM game g
-      WHERE ${visible('g', guildId)}
+      WHERE ${visible('g', scope)}
       ORDER BY ${rankOrder} LIMIT ${limit}`);
     return rows.map(toHit);
   }
@@ -72,12 +87,12 @@ export async function searchGames(
     const { rows } = await db.execute<Row>(sql`
       SELECT g.id, g.name, g.release_year, g.guild_id FROM (
         (SELECT g.id, (g.search_name = ${q})::int AS exact FROM game g
-         WHERE g.search_name LIKE ${q + '%'} AND ${visible('g', guildId)}
+         WHERE g.search_name LIKE ${q + '%'} AND ${visible('g', scope)}
          ORDER BY ${rankOrder} LIMIT ${limit * 2})
         UNION ALL
         (SELECT a.game_id, (a.search_alias = ${q})::int FROM game_alias a
          JOIN game g ON g.id = a.game_id
-         WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', guildId)}
+         WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', scope)}
          ORDER BY a.search_alias = ${q} DESC LIMIT ${limit * 2})
       ) m JOIN game g ON g.id = m.id
       GROUP BY g.id
@@ -98,11 +113,11 @@ export async function searchGames(
       FROM game g
       -- Plain LIKE only: the trigram index serves it reliably. Similarity operators here led the
       -- planner to scan every row (130 ms on 150,000 games); near misses go to the typo pass.
-      WHERE g.search_name LIKE ${contains} AND ${visible('g', guildId)}
+      WHERE g.search_name LIKE ${contains} AND ${visible('g', scope)}
       UNION ALL
       SELECT ${columns}, CASE WHEN a.search_alias = ${q} THEN 1.0 ELSE 0.85 END
       FROM game_alias a JOIN game g ON g.id = a.game_id
-      WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', guildId)}
+      WHERE a.search_alias LIKE ${q + '%'} AND ${visible('g', scope)}
     ),
     best AS (SELECT DISTINCT ON (id) * FROM hits ORDER BY id, score DESC)
     SELECT g.id, g.name, g.release_year, g.guild_id FROM best g
@@ -123,7 +138,7 @@ export async function searchGames(
     );
     const { rows } = await tx.execute<Row>(sql`
       SELECT g.id, g.name, g.release_year, g.guild_id FROM game g
-      WHERE ${q} <% g.search_name AND ${visible('g', guildId)}
+      WHERE ${q} <% g.search_name AND ${visible('g', scope)}
       ORDER BY word_similarity(${q}, g.search_name) DESC, ${tieBreak}
       LIMIT ${limit}`);
     return rows;

@@ -21,6 +21,8 @@ export interface CheckFacts {
   /** Whether a member list request succeeded, which needs the Server Members intent. */
   memberDataOk: boolean;
   presencesCached: number;
+  /** Members in the bot's cache, the server's member count, and whether the full list loaded. */
+  members: { cached: number; total: number; loaded: boolean };
   /** The caller's own status as the bot sees it. Undefined means no presence data for them. */
   callerStatus: string | undefined;
 }
@@ -68,6 +70,12 @@ export function formatCheckReport(facts: CheckFacts): string {
 
   lines.push('', '**Gateway data**');
   lines.push(facts.memberDataOk ? 'OK Member data' : 'FAIL Member data: Server Members intent');
+  const { cached, total, loaded } = facts.members;
+  lines.push(
+    loaded
+      ? `OK Member list: ${cached} of ${total} loaded`
+      : `WARN Member list: still loading (${cached} of ${total}). Roles and DM search wait for it.`,
+  );
   lines.push(
     facts.callerStatus
       ? `OK Presence data: ${facts.presencesCached} cached, you are ${facts.callerStatus}`

@@ -2,7 +2,7 @@
 
 Lets members of a Discord server start lobbies for any multiplayer game, notifies the people who play it, and creates a size-capped temporary voice channel once the lobby fills.
 
-**Current state: Milestone 2 (game catalog).** On top of Milestone 1's foundation, every multiplayer game is searchable with its party size per mode, per server. Lobbies come in Milestone 4. See the [Milestone 2 plan](docs/milestones/M2-game-catalog-plan.md).
+**Current state: Milestone 3 (player preferences).** On top of the game catalog, every player keeps a game list and notification settings, can ignore or block people, and can export or delete their data. One shared check decides who may be notified. Lobbies come in Milestone 4 and notifications in Milestone 5. See the [Milestone 3 plan](docs/milestones/M3-player-preferences-plan.md).
 
 ## Requirements
 
@@ -50,6 +50,13 @@ Then, in Discord's message box in your test server (not the terminal), run `/pin
 |---|---|---|
 | `/ping` | Everyone, in servers and DMs | Check the bot, database and Redis |
 | `/game search` | Everyone, in servers and DMs | A game's modes and party sizes, with a mode dropdown |
+| `/games list` / `add` / `remove` | Everyone, in servers and DMs | Your game list: you only hear about lobbies for these |
+| `/notifications` | Everyone, in servers and DMs | Who may notify you, pause, delivery, server mutes |
+| `/block add` / `remove` / `list` | Everyone, in servers and DMs | Keep away from someone. They are not told. |
+| `/ignore add` / `remove` / `list` | Everyone, in servers and DMs | Stop someone's notices both ways, without blocking |
+| Right-click a member, Apps, Block or Ignore in lobbies | Everyone, in servers | The quick way to block or ignore |
+| `/privacy export` / `delete` | Everyone, in servers and DMs | Get or delete everything the bot stores about you |
+| `/admin panel post` | Manage Server | Post a setup panel members use with one click |
 | `/admin config view` | Manage Server | Show settings |
 | `/admin config lobby-channel` | Manage Server | Where lobby posts go |
 | `/admin config not-playing-role` | Manage Server | Role that opts members out of notifications |
@@ -79,6 +86,7 @@ Then, in Discord's message box in your test server (not the terminal), run `/pin
 | `catalog:curated` | Apply `data/catalog/curated.csv`, the hand-checked party sizes. `-- --check` only validates it. |
 | `catalog:import` | Import games from IGDB. Needs IGDB keys. `-- --full` re-reads everything. |
 | `catalog:review-export` | List popular games not yet hand-checked, ready to fill in. `-- --top 300 --out review.csv` |
+| `presence:unmatched` | Game names Discord reported that match no catalog game, to add as aliases. `-- --top 50` |
 
 ## The game catalog
 
@@ -95,6 +103,29 @@ Anything except an override is capped at the server's squad cap (`/admin config 
 
 **IGDB:** with `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` set, the worker refreshes the catalog every night at 04:00 UTC. Hand-checked sizes and names are never overwritten. After an import, any hand-checked game IGDB couldn't match is listed; add its `igdb_id` or `igdb_slug` to the list. Game cards credit IGDB.com, as IGDB's terms ask.
 
+## Players, notifications and privacy
+
+**Who may be notified** is decided in one place, `checkEligibility` in `src/domain/players/eligibility.ts`, and `eligibleAmong` in `audience.ts` checks thousands of people in four queries. Later milestones call these, never their own rules. In order, the first "no" wins:
+
+1. The host and people already in the lobby are skipped.
+2. Any ignore or block between the person and the host, in either direction.
+3. The game isn't on their list.
+4. They have the server's "not playing" role, or muted the server.
+5. They paused notifications.
+6. They're offline (or invisible) or on Do Not Disturb.
+7. They're playing, streaming or competing in something, unless they chose "lobbies for the game I'm playing" and it's that game.
+8. Idle: only what they chose for idle (friends only by default).
+9. Online: only what they chose for online (everyone by default).
+10. A targeted lobby skips everyone outside its target.
+
+"Friends only" matches nobody until friend lists arrive in Milestone 6.
+
+**Ignore and block** (`src/domain/players/relations.ts`) work both ways and are never revealed. Ignore stops notices and matching; block also stops sharing a lobby, group or party.
+
+**Presence** comes from the bot's live gateway cache and is never stored. The bot loads each server's full member list at startup, one server at a time, because Discord sends only online members of large servers and presence updates carry no roles. `/admin check` shows how far it got. With "add games I play" on, a game someone starts playing is added to their list; game names the catalog doesn't know are counted by name only, with no user IDs (`npm run presence:unmatched`).
+
+**What's stored about a player:** their settings, game list, the ignores and blocks they set, and servers they muted. `/privacy export` returns all of it as a file and `/privacy delete` erases it at once. Blocks other people set against someone stay, because they protect those people.
+
 ## How it's organized
 
 ```text
@@ -105,7 +136,7 @@ src/
   domain/        Business rules. Must not import discord.js (enforced by ESLint).
   integrations/  Outside services: the IGDB client and importer
   queue/         Job definitions, worker and handlers
-  discord/       Client, interaction router, commands, events
+  discord/       Client, interaction router, commands, events, player panels
   scripts/       Command-line tools
 tests/
   unit/          No services needed
