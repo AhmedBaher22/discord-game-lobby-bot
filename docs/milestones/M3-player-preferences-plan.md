@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on the branch; live checks with you next. Results go in [M3-results.md](M3-results.md). |
+| **Status** | Complete. Every acceptance check passed; see the [results](M3-results.md). |
 | **Branch** | `milestone/m3-player-preferences`, created from `main` and pushed to GitHub |
 | **Budget** | 24 hours planned against 20 in the original plan. Section 12 has the options. |
 | **Result** | Every player has a game list and notification settings, and every later feature has one shared answer to "may this person be notified or matched?" |
