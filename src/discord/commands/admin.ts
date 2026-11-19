@@ -223,6 +223,24 @@ function formatSettings(settings: GuildSettings): string {
   ].join('\n');
 }
 
+/**
+ * The first line of a config reply. The channel and role options are optional, so sending the
+ * command without picking one clears the setting; the reply must say so rather than "Saved".
+ */
+export function describeConfigChange(sub: string, patch: Record<string, unknown>): string {
+  if (sub === 'lobby-channel') {
+    return patch.lobbyChannelId
+      ? `Lobby channel set to <#${String(patch.lobbyChannelId)}>.`
+      : 'Lobby channel cleared, because no channel was picked. To set one, run the command again and fill in the **channel** option.';
+  }
+  if (sub === 'not-playing-role') {
+    return patch.notPlayingRoleId
+      ? `Not-playing role set to <@&${String(patch.notPlayingRoleId)}>. Members with it get no notices from this server.`
+      : 'Not-playing role cleared, because no role was picked. To set one, run the command again and fill in the **role** option.';
+  }
+  return 'Saved.';
+}
+
 async function handleConfig(
   interaction: ChatInputCommandInteraction,
   guild: Guild,

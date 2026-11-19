@@ -5,7 +5,11 @@ import {
   pickProbeCategory,
   type CheckFacts,
 } from '../../src/discord/commands/admin-check.js';
-import { adminCommand, requireManageGuild } from '../../src/discord/commands/admin.js';
+import {
+  adminCommand,
+  describeConfigChange,
+  requireManageGuild,
+} from '../../src/discord/commands/admin.js';
 import { deployables } from '../../src/discord/commands/index.js';
 import { pingCommand } from '../../src/discord/commands/ping.js';
 import { describeLoginError } from '../../src/discord/client.js';
@@ -230,5 +234,29 @@ describe('formatCheckReport', () => {
       missing: [],
     }));
     expect(formatCheckReport({ ...healthy, categories }).length).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe('describeConfigChange', () => {
+  it('names what was set', () => {
+    expect(describeConfigChange('not-playing-role', { notPlayingRoleId: '42' })).toMatch(
+      /^Not-playing role set to <@&42>/,
+    );
+    expect(describeConfigChange('lobby-channel', { lobbyChannelId: '7' })).toBe(
+      'Lobby channel set to <#7>.',
+    );
+  });
+
+  it('says plainly when an empty option cleared a setting', () => {
+    expect(describeConfigChange('not-playing-role', { notPlayingRoleId: null })).toMatch(
+      /cleared, because no role was picked/,
+    );
+    expect(describeConfigChange('lobby-channel', { lobbyChannelId: null })).toMatch(
+      /cleared, because no channel was picked/,
+    );
+  });
+
+  it('keeps "Saved." for other settings', () => {
+    expect(describeConfigChange('limits', { hangoutCap: 5 })).toBe('Saved.');
   });
 });
