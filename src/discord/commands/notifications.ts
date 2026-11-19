@@ -82,7 +82,9 @@ const pauseButton: ComponentHandler = {
     await refresh(
       interaction,
       ctx,
-      hours === null ? 'Notifications are back on.' : `Paused for ${hours} hours.`,
+      hours === null
+        ? 'Notifications are back on.'
+        : `Paused for ${hours} ${hours === 1 ? 'hour' : 'hours'}.`,
     );
   },
 };
