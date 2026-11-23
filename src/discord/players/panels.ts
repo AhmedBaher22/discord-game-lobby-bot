@@ -105,6 +105,22 @@ export function buildGameListPanel(page: GamePage, options: GameListOptions): Pa
   }
 
   container.addSeparatorComponents(new SeparatorBuilder());
+  // Lobbies live on a server, so the start control only appears in one.
+  if (options.inGuild && page.games.length > 0) {
+    container.addActionRowComponents(
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(id('games', 'lobby'))
+          .setPlaceholder('Start a lobby for…')
+          .addOptions(
+            page.games.map((game) => ({
+              label: truncate(`${game.name}${yearOf(game.releaseYear)}`, 100),
+              value: String(game.id),
+            })),
+          ),
+      ),
+    );
+  }
   if (page.games.length > 0) {
     container.addActionRowComponents(
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
@@ -125,8 +141,13 @@ export function buildGameListPanel(page: GamePage, options: GameListOptions): Pa
 
   const row = [
     button(id('games', 'add'), 'Add games', ButtonStyle.Primary),
-    button(id('games', 'prev', page.page), '◀', ButtonStyle.Secondary, page.page === 0),
-    button(id('games', 'next', page.page), '▶', ButtonStyle.Secondary, page.page >= page.pages - 1),
+    button(id('games', 'prev', page.page), '◀ Previous', ButtonStyle.Secondary, page.page === 0),
+    button(
+      id('games', 'next', page.page),
+      'Next ▶',
+      ButtonStyle.Secondary,
+      page.page >= page.pages - 1,
+    ),
     button(id('notify', 'open'), 'Notification settings'),
   ];
   if (options.inGuild) row.push(button(id('games', 'dm'), 'Open in DMs'));
@@ -450,6 +471,7 @@ export function buildSetupPanel(): Panel {
         '## Find people to play with',
         'Add the games you play, and you will hear when someone here opens a lobby for one of them.',
         '',
+        '- **Start a lobby:** pick one of your games; when the lobby fills, everyone gets a private voice channel.',
         '- **My games:** search and add your games. You can also do this in a DM with the bot.',
         '- **Notification settings:** choose who may notify you, and pause any time.',
         '- **Mute this server:** stop notices from this server only.',
@@ -460,6 +482,7 @@ export function buildSetupPanel(): Panel {
   );
   container.addActionRowComponents(
     buttons(
+      button(id('panel', 'lobby'), 'Start a lobby', ButtonStyle.Success),
       button(id('panel', 'games'), 'My games', ButtonStyle.Primary),
       button(id('panel', 'notify'), 'Notification settings'),
       button(id('panel', 'mute'), 'Mute or unmute this server'),

@@ -2,6 +2,7 @@ import type { Command, ComponentHandler, UserMenuCommand } from '../types.js';
 import { adminCommand } from './admin.js';
 import { gameCommand, gameModeSelect } from './game.js';
 import { gamesCommand, gamesComponents } from './games.js';
+import { lobbyCommand, lobbyComponents } from './lobby.js';
 import { notificationsCommand, notificationsComponents } from './notifications.js';
 import { pingCommand } from './ping.js';
 import { privacyCommand, privacyComponents } from './privacy.js';
@@ -22,6 +23,7 @@ export const commands: readonly Command[] = [
   blockCommand,
   ignoreCommand,
   privacyCommand,
+  lobbyCommand,
   adminCommand,
 ];
 
@@ -34,6 +36,7 @@ export const components: readonly ComponentHandler[] = [
   ...relationComponents,
   ...privacyComponents,
   ...setupPanelComponents,
+  ...lobbyComponents,
 ];
 
 /** Everything Discord registers: slash commands and right-click menus. */

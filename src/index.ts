@@ -58,6 +58,7 @@ async function main(): Promise<void> {
     const handlers = createJobHandlers({
       rest: createRestClient(env.DISCORD_TOKEN),
       logger,
+      lobbies: { db, queue, redis, botId: env.DISCORD_APP_ID },
       catalogImport: igdb
         ? async (kind) => {
             await runCatalogImport({ db, igdb, logger, kind });

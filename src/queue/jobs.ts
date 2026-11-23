@@ -15,6 +15,14 @@ export const jobSchemas = {
   }),
   'system.delete-probe-channel': z.object({ channelId: snowflake }),
   'catalog.import': z.object({ kind: z.enum(['full', 'incremental']) }),
+  /** A lobby filled or started: create its channel and send the links. */
+  'lobby.open-channels': z.object({ lobbyId: z.number().int().positive() }),
+  /** A text-channel lobby asked for a voice channel as well. */
+  'lobby.add-voice': z.object({ lobbyId: z.number().int().positive() }),
+  /** An open lobby reached its expiry time. */
+  'lobby.expire': z.object({ lobbyId: z.number().int().positive() }),
+  /** Delete a temporary channel if it is still empty or quiet. */
+  'channel.check': z.object({ channelId: snowflake }),
 } as const;
 
 export type JobName = keyof typeof jobSchemas;

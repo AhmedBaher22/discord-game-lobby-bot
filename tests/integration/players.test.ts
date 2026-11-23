@@ -409,7 +409,7 @@ describe('privacy', () => {
   it('deletes everything a person set, keeping only blocks others set against them', async () => {
     const user = id(60);
     const result = await deleteUserData(db(), user);
-    expect(result).toEqual({ profile: 1, games: 1, relations: 2, mutes: 1 });
+    expect(result).toEqual({ profile: 1, games: 1, relations: 2, mutes: 1, lobbies: 0 });
 
     const leftovers = await db().execute<{ n: number }>(sql`
       SELECT (SELECT count(*) FROM user_profile WHERE user_id = ${user})

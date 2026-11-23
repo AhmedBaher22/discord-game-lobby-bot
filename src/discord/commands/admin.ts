@@ -25,7 +25,12 @@ import { fitLines } from '../format.js';
 import { CATEGORY_PERMISSIONS, REQUIRED_PERMISSIONS, missingPermissions } from '../permissions.js';
 import { checkDatabase, checkRedis } from '../services.js';
 import type { AppContext, Command } from '../types.js';
-import { formatCheckReport, pickProbeCategory, type CategoryFact } from './admin-check.js';
+import {
+  formatCheckReport,
+  pickProbeCategory,
+  type CategoryFact,
+  type LobbyChannelFact,
+} from './admin-check.js';
 import { addGameGroup, autocompleteGame, handleGame } from './admin-game.js';
 import { addPanelGroup, handlePanel } from './setup-panel.js';
 
@@ -79,6 +84,13 @@ const data = new SlashCommandBuilder()
               .setDescription('Minutes before an unfilled lobby notifies more people')
               .setMinValue(LIMITS.escalationMin.min)
               .setMaxValue(LIMITS.escalationMin.max),
+          )
+          .addIntegerOption((option) =>
+            option
+              .setName('lobby-expiry-minutes')
+              .setDescription('Minutes an unfilled lobby stays open')
+              .setMinValue(LIMITS.lobbyExpiryMin.min)
+              .setMaxValue(LIMITS.lobbyExpiryMin.max),
           )
           .addIntegerOption((option) =>
             option
@@ -216,6 +228,7 @@ function formatSettings(settings: GuildSettings): string {
     `Not-playing role: ${role}`,
     `Empty channel timer: ${settings.emptyVcTtlMin} min`,
     `Escalation timer: ${settings.escalationMin} min`,
+    `Lobby expiry: ${settings.lobbyExpiryMin} min`,
     `Hangout cap: ${settings.hangoutCap}`,
     `Squad cap: ${settings.maxSquadCap}`,
     `Notify via: ${settings.notifyVia}`,
@@ -266,6 +279,7 @@ async function handleConfig(
       const values = {
         emptyVcTtlMin: options.getInteger('empty-vc-minutes'),
         escalationMin: options.getInteger('escalation-minutes'),
+        lobbyExpiryMin: options.getInteger('lobby-expiry-minutes'),
         hangoutCap: options.getInteger('hangout-cap'),
         maxSquadCap: options.getInteger('squad-cap'),
       };
@@ -434,8 +448,24 @@ async function handleCheck(
       entry,
       exists: channel !== undefined,
       missing: channel ? missingPermissions(channel.permissionsFor(me), CATEGORY_PERMISSIONS) : [],
+      children: guild.channels.cache.filter((c) => c.parentId === entry.categoryId).size,
     };
   });
+  const settings = await getGuildSettings(ctx.db, guild.id);
+  let lobbyChannel: LobbyChannelFact = { state: 'unset' };
+  if (settings.lobbyChannelId) {
+    const posted = guild.channels.cache.get(settings.lobbyChannelId);
+    const usable =
+      posted?.isTextBased() === true &&
+      posted
+        .permissionsFor(me)
+        .has([
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.EmbedLinks,
+        ]);
+    lobbyChannel = { state: usable ? 'ok' : 'unusable', channelId: settings.lobbyChannelId };
+  }
 
   const [database, redis, memberDataOk] = await Promise.all([
     checkDatabase(ctx.db),
@@ -451,6 +481,7 @@ async function handleCheck(
     redis,
     missingGuildPermissions: missingPermissions(me.permissions, REQUIRED_PERMISSIONS),
     categories,
+    lobbyChannel,
     channelCount: guild.channels.channelCountWithoutThreads,
     memberDataOk,
     presencesCached: guild.presences.cache.size,

@@ -18,6 +18,10 @@ function recordingHandlers() {
       deleted.push(id);
     }),
     'catalog.import': vi.fn(async () => undefined),
+    'lobby.open-channels': vi.fn(async () => undefined),
+    'lobby.expire': vi.fn(async () => undefined),
+    'lobby.add-voice': vi.fn(async () => undefined),
+    'channel.check': vi.fn(async () => undefined),
   };
   return { deleted, handlers };
 }

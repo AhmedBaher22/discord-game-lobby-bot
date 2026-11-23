@@ -75,7 +75,7 @@ const deleteButton: ComponentHandler = {
     ctx.players.forget(interaction.user.id);
     ctx.logger.info(result, 'User data deleted on request');
     await interaction.update({
-      content: `Deleted: ${result.games} games, ${result.relations} ignore and block entries, ${result.mutes} muted servers, and your settings. Using the bot again starts fresh.`,
+      content: `Deleted: ${result.games} games, ${result.relations} ignore and block entries, ${result.mutes} muted servers, ${result.lobbies} past lobbies, and your settings. Using the bot again starts fresh.`,
       components: [],
     });
   },

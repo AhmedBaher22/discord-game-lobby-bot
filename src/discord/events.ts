@@ -1,6 +1,7 @@
 import { Events } from 'discord.js';
 import { markGuildJoined, markGuildLeft, syncGuilds } from '../domain/guild-settings/service.js';
 import { commands, components, userMenus } from './commands/index.js';
+import { registerLobbyEvents } from './lobbies/events.js';
 import { MemberLoader } from './players/members.js';
 import { createPresenceHandler } from './players/presence-events.js';
 import { createRouter } from './router.js';
@@ -13,6 +14,7 @@ export function registerEvents(ctx: AppContext): { stop(): Promise<void> } {
   const route = createRouter(commands, components, ctx, userMenus);
   const members = new MemberLoader(client, players, logger);
   const onPresence = createPresenceHandler(ctx);
+  const lobbies = registerLobbyEvents(ctx);
 
   client.once(Events.ClientReady, (ready) => {
     logger.info({ user: ready.user.tag, guilds: ready.guilds.cache.size }, 'Discord connected');
@@ -71,6 +73,7 @@ export function registerEvents(ctx: AppContext): { stop(): Promise<void> } {
   return {
     async stop() {
       clearInterval(timer);
+      await lobbies.stop();
       await flush();
     },
   };

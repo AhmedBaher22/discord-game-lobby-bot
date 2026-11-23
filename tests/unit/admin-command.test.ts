@@ -95,6 +95,7 @@ describe('planDeployment', () => {
       'privacy',
     ]);
     expect(plan.guild.map((c) => c.name)).toEqual([
+      'lobby',
       'admin',
       'Block in lobbies',
       'Ignore in lobbies',
@@ -112,6 +113,7 @@ describe('planDeployment', () => {
         'game',
         'games',
         'ignore',
+        'lobby',
         'notifications',
         'ping',
         'privacy',
@@ -173,6 +175,7 @@ describe('formatCheckReport', () => {
     redis: { ok: true, latencyMs: 1 },
     missingGuildPermissions: [],
     categories: [],
+    lobbyChannel: { state: 'ok', channelId: '123456789012345678' },
     channelCount: 10,
     memberDataOk: true,
     presencesCached: 3,
