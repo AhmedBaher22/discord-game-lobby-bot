@@ -43,6 +43,13 @@
       "when": 1794786486926,
       "tag": "0005_player_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795471736709,
+      "tag": "0006_lobbies",
+      "breakpoints": true
     }
   ]
 }

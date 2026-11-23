@@ -25,6 +25,8 @@ export const guildSettings = pgTable(
     notPlayingRoleId: snowflake('not_playing_role_id'),
     emptyVcTtlMin: integer('empty_vc_ttl_min').notNull().default(10),
     escalationMin: integer('escalation_min').notNull().default(6),
+    // Minutes an unfilled lobby stays open before it expires.
+    lobbyExpiryMin: integer('lobby_expiry_min').notNull().default(30),
     hangoutCap: integer('hangout_cap').notNull().default(7),
     maxSquadCap: integer('max_squad_cap').notNull().default(7),
     notifyVia: notifyViaEnum('notify_via').notNull().default('dm'),
@@ -38,6 +40,7 @@ export const guildSettings = pgTable(
   (t) => [
     check('empty_vc_ttl_min_range', sql`${t.emptyVcTtlMin} BETWEEN 1 AND 60`),
     check('escalation_min_range', sql`${t.escalationMin} BETWEEN 1 AND 60`),
+    check('lobby_expiry_min_range', sql`${t.lobbyExpiryMin} BETWEEN 5 AND 240`),
     check('hangout_cap_range', sql`${t.hangoutCap} BETWEEN 2 AND 99`),
     check('max_squad_cap_range', sql`${t.maxSquadCap} BETWEEN 2 AND 99`),
   ],

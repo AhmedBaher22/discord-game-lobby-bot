@@ -1,6 +1,14 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import { game, userGame, userGuildMute, userProfile, userRelation } from '../../db/schema/index.js';
+import {
+  game,
+  lobby,
+  lobbyMember,
+  userGame,
+  userGuildMute,
+  userProfile,
+  userRelation,
+} from '../../db/schema/index.js';
 
 export interface UserDataExport {
   exportedAt: string;
@@ -19,6 +27,8 @@ export interface UserDataExport {
   ignored: Array<{ userId: string; since: string }>;
   blocked: Array<{ userId: string; since: string }>;
   mutedServers: string[];
+  /** Lobbies the person was in during the last 30 days (closed ones are then removed). */
+  lobbies: Array<{ id: number; game: string; status: string; hosted: boolean; createdAt: string }>;
 }
 
 const ABOUT =
@@ -48,6 +58,20 @@ export async function exportUserData(
     .from(userGuildMute)
     .where(eq(userGuildMute.userId, userId));
 
+  const lobbies = await db
+    .select({
+      id: lobby.id,
+      game: game.name,
+      status: lobby.status,
+      hostId: lobby.hostId,
+      createdAt: lobby.createdAt,
+    })
+    .from(lobbyMember)
+    .innerJoin(lobby, eq(lobby.id, lobbyMember.lobbyId))
+    .innerJoin(game, eq(game.id, lobby.gameId))
+    .where(eq(lobbyMember.userId, userId))
+    .orderBy(asc(lobby.createdAt));
+
   const entry = (row: (typeof relations)[number]) => ({
     userId: row.targetId,
     since: row.createdAt.toISOString(),
@@ -71,6 +95,13 @@ export async function exportUserData(
     ignored: relations.filter((row) => row.kind === 'ignore').map(entry),
     blocked: relations.filter((row) => row.kind === 'block').map(entry),
     mutedServers: mutes.map((row) => row.guildId),
+    lobbies: lobbies.map((row) => ({
+      id: row.id,
+      game: row.game,
+      status: row.status,
+      hosted: row.hostId === userId,
+      createdAt: row.createdAt.toISOString(),
+    })),
   };
 }
 
@@ -79,11 +110,13 @@ export interface DeleteResult {
   games: number;
   relations: number;
   mutes: number;
+  lobbies: number;
 }
 
 /**
  * Deletes everything this person set, at once. Ignores and blocks other people set against them
- * stay: those protect the people who set them.
+ * stay: those protect the people who set them. A lobby still open is left alone, so the people in
+ * it aren't disrupted; it expires within its timer and is removed with the rest of the history.
  */
 export async function deleteUserData(db: Db, userId: string): Promise<DeleteResult> {
   return db.transaction(async (tx) => {
@@ -99,6 +132,15 @@ export async function deleteUserData(db: Db, userId: string): Promise<DeleteResu
       .delete(userGuildMute)
       .where(eq(userGuildMute.userId, userId))
       .returning({ id: userGuildMute.guildId });
+    const closedLobbies = tx.select({ id: lobby.id }).from(lobby).where(ne(lobby.status, 'open'));
+    const memberships = await tx
+      .delete(lobbyMember)
+      .where(and(eq(lobbyMember.userId, userId), inArray(lobbyMember.lobbyId, closedLobbies)))
+      .returning({ id: lobbyMember.lobbyId });
+    const hosted = await tx
+      .delete(lobby)
+      .where(and(eq(lobby.hostId, userId), ne(lobby.status, 'open')))
+      .returning({ id: lobby.id });
     const profile = await tx
       .delete(userProfile)
       .where(eq(userProfile.userId, userId))
@@ -108,6 +150,7 @@ export async function deleteUserData(db: Db, userId: string): Promise<DeleteResu
       games: games.length,
       relations: relations.length,
       mutes: mutes.length,
+      lobbies: new Set([...memberships, ...hosted].map((row) => row.id)).size,
     };
   });
 }
