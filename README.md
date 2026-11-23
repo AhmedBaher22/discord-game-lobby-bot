@@ -2,7 +2,7 @@
 
 Lets members of a Discord server start lobbies for any multiplayer game, notifies the people who play it, and creates a size-capped temporary voice channel once the lobby fills.
 
-**Current state: Milestone 3 (player preferences).** On top of the game catalog, every player keeps a game list and notification settings, can ignore or block people, and can export or delete their data. One shared check decides who may be notified. Lobbies come in Milestone 4 and notifications in Milestone 5. See the [Milestone 3 plan](docs/milestones/M3-player-preferences-plan.md).
+**Current state: Milestone 4 (lobbies).** Members start a lobby for a game, others join with a button, and when it fills everyone gets a private voice channel capped at the party size, which deletes itself once it's no longer used. Notifications about new lobbies come in Milestone 5. See the [Milestone 4 plan](docs/milestones/M4-lobbies-plan.md).
 
 ## Requirements
 
@@ -57,6 +57,10 @@ Then, in Discord's message box in your test server (not the terminal), run `/pin
 | Right-click a member, Apps, Block or Ignore in lobbies | Everyone, in servers | The quick way to block or ignore |
 | `/privacy export` / `delete` | Everyone, in servers and DMs | Get or delete everything the bot stores about you |
 | `/admin panel post` | Manage Server | Post a setup panel members use with one click |
+| `/lobby start game [mode] [size] [note]` | Everyone, in servers | Start a lobby; your games come first in the suggestions |
+| `/lobby list` / `cancel` | Everyone, in servers | Open lobbies here; cancel the one you host |
+| Join, Leave, Start now, Cancel on a lobby post | Everyone (Start now and Cancel: the host; admins may cancel) | Run the lobby |
+| `/admin config limits lobby-expiry-minutes` | Manage Server | How long an unfilled lobby stays open (default 30) |
 | `/admin config view` | Manage Server | Show settings |
 | `/admin config lobby-channel` | Manage Server | Where lobby posts go |
 | `/admin config not-playing-role` | Manage Server | Role that opts members out of notifications |
@@ -125,6 +129,16 @@ Anything except an override is capped at the server's squad cap (`/admin config 
 **Presence** comes from the bot's live gateway cache and is never stored. The bot loads each server's full member list at startup, one server at a time, because Discord sends only online members of large servers and presence updates carry no roles. `/admin check` shows how far it got. With "add games I play" on, a game someone starts playing is added to their list; game names the catalog doesn't know are counted by name only, with no user IDs (`npm run presence:unmatched`).
 
 **What's stored about a player:** their settings, game list, the ignores and blocks they set, and servers they muted. `/privacy export` returns all of it as a file and `/privacy delete` erases it at once. Blocks other people set against someone stay, because they protect those people.
+
+## Lobbies and temporary channels
+
+A lobby is **open** until its last place is taken (**filled**), the host presses Start now with two or more players (**started**), the host or an admin cancels it, everyone leaves, or it reaches its expiry time. Joining locks the lobby row, so two clicks can't take the same place; a block between the joiner and any member refuses the join with a neutral message, and a person is in at most one open lobby per server.
+
+When a lobby fills or starts, the worker job `lobby.open-channels` creates its channel in the first usable lobby category (in the admin's order, skipping missing ones and those at Discord's limit of 50 channels), named like "Valorant 1", capped at the party size and visible only to the members and the bot. Each member gets the link by DM; members whose DMs are closed are mentioned in the lobby channel. Games marked with in-game voice in the hand-checked list get a text channel instead, with a button to add a voice channel. A channel made just before a crash is adopted, not duplicated.
+
+**Cleanup:** the bot process counts who is in each temporary channel from voice states (only the gateway knows this) and stores it in `temp_channel`. `channel.check` jobs delete a voice channel nobody joined after the server's empty-channel timer, a used one 30 seconds after its last person leaves, and a text channel after the timer passes with no message. Deletions only happen while the bot process's heartbeat in Redis says it is counting. After a restart the counts are rebuilt from Discord, and the minute-by-minute sweep catches anything a lost timer missed. Closed lobbies are removed after 30 days.
+
+Moderators with Move Members or Administrator can still drag people into a locked channel; that is Discord's design.
 
 ## How it's organized
 
