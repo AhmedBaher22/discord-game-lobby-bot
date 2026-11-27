@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const LIMITS = {
   emptyVcTtlMin: { min: 1, max: 60 },
   escalationMin: { min: 1, max: 60 },
+  lobbyExpiryMin: { min: 5, max: 240 },
   hangoutCap: { min: 2, max: 99 },
   maxSquadCap: { min: 2, max: 99 },
 } as const;
@@ -13,6 +14,7 @@ export const CATEGORY_LABEL_MAX = 50;
 const FIELD_NAMES: Record<string, string> = {
   emptyVcTtlMin: 'Empty channel minutes',
   escalationMin: 'Escalation minutes',
+  lobbyExpiryMin: 'Lobby expiry minutes',
   hangoutCap: 'Hangout cap',
   maxSquadCap: 'Squad cap',
   timezone: 'Timezone',
@@ -44,6 +46,7 @@ export const settingsPatchSchema = z
     notPlayingRoleId: snowflake.nullable(),
     emptyVcTtlMin: inRange(LIMITS.emptyVcTtlMin),
     escalationMin: inRange(LIMITS.escalationMin),
+    lobbyExpiryMin: inRange(LIMITS.lobbyExpiryMin),
     hangoutCap: inRange(LIMITS.hangoutCap),
     maxSquadCap: inRange(LIMITS.maxSquadCap),
     notifyVia: z.enum(['dm', 'channel']),

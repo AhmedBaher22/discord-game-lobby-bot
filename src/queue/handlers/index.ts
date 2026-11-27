@@ -3,6 +3,12 @@ import { UnrecoverableError } from 'bullmq';
 import type { Logger } from '../../logger.js';
 import { ImportAlreadyRunningError } from '../../integrations/igdb/importer.js';
 import type { JobHandlers } from '../jobs.js';
+import {
+  addLobbyVoice,
+  openLobbyChannels,
+  type LobbyJobDeps,
+} from '../../discord/lobbies/channels.js';
+import { checkChannel, expireLobbyJob, sweepLobbies } from '../../discord/lobbies/jobs.js';
 
 /** 4xx responses won't change on retry (bad channel, no access). 429 and 5xx may, so they retry. */
 function failForGoodOnClientError(error: unknown): never {
@@ -19,9 +25,20 @@ export interface HandlerDeps {
   logger: Logger;
   /** Absent when IGDB isn't configured. */
   catalogImport?: ((kind: 'full' | 'incremental') => Promise<void>) | undefined;
+  /** Database, queue and Redis for lobby work. Absent only in tests of other jobs. */
+  lobbies?: Omit<LobbyJobDeps, 'rest' | 'logger'> | undefined;
 }
 
-export function createJobHandlers({ rest, logger, catalogImport }: HandlerDeps): JobHandlers {
+export function createJobHandlers({
+  rest,
+  logger,
+  catalogImport,
+  lobbies,
+}: HandlerDeps): JobHandlers {
+  const lobbyDeps = (): LobbyJobDeps => {
+    if (!lobbies) throw new UnrecoverableError('Lobby jobs need a database and queue');
+    return { ...lobbies, rest, logger };
+  };
   return {
     'catalog.import': async ({ kind }) => {
       if (!catalogImport) {
@@ -38,8 +55,28 @@ export function createJobHandlers({ rest, logger, catalogImport }: HandlerDeps):
     },
 
     'system.sweep': async () => {
-      // M4 attaches orphan-channel cleanup here. It also recovers timers lost from Redis.
-      logger.debug('Sweep ran');
+      // Catches what lost or late timers missed: overdue lobbies and channels, owed channels.
+      if (!lobbies) return;
+      const report = await sweepLobbies(lobbyDeps());
+      if (report.expired + report.retried + report.deleted + report.pruned > 0) {
+        logger.info(report, 'Sweep caught up');
+      }
+    },
+
+    'lobby.open-channels': async ({ lobbyId }) => {
+      await openLobbyChannels(lobbyDeps(), lobbyId);
+    },
+
+    'lobby.add-voice': async ({ lobbyId }) => {
+      await addLobbyVoice(lobbyDeps(), lobbyId);
+    },
+
+    'lobby.expire': async ({ lobbyId }) => {
+      await expireLobbyJob(lobbyDeps(), lobbyId);
+    },
+
+    'channel.check': async ({ channelId }) => {
+      await checkChannel(lobbyDeps(), channelId);
     },
 
     'system.test-message': async ({ channelId, requestedBy, delaySeconds }) => {

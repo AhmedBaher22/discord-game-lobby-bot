@@ -9,6 +9,10 @@ function handlers(): JobHandlers {
     'system.test-message': vi.fn(async () => undefined),
     'system.delete-probe-channel': vi.fn(async () => undefined),
     'catalog.import': vi.fn(async () => undefined),
+    'lobby.open-channels': vi.fn(async () => undefined),
+    'lobby.expire': vi.fn(async () => undefined),
+    'lobby.add-voice': vi.fn(async () => undefined),
+    'channel.check': vi.fn(async () => undefined),
   };
 }
 

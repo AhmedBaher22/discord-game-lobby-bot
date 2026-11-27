@@ -252,7 +252,7 @@ describe('setup panel', () => {
   it('has the three member buttons', () => {
     const panel = buildSetupPanel();
     withinLimits(panel);
-    expect(checkIds(panel)).toEqual(['panel:games', 'panel:notify', 'panel:mute']);
+    expect(checkIds(panel)).toEqual(['panel:lobby', 'panel:games', 'panel:notify', 'panel:mute']);
   });
 });
 

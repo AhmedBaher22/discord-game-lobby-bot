@@ -95,6 +95,7 @@ describe('planDeployment', () => {
       'privacy',
     ]);
     expect(plan.guild.map((c) => c.name)).toEqual([
+      'lobby',
       'admin',
       'Block in lobbies',
       'Ignore in lobbies',
@@ -112,6 +113,7 @@ describe('planDeployment', () => {
         'game',
         'games',
         'ignore',
+        'lobby',
         'notifications',
         'ping',
         'privacy',
@@ -173,6 +175,7 @@ describe('formatCheckReport', () => {
     redis: { ok: true, latencyMs: 1 },
     missingGuildPermissions: [],
     categories: [],
+    lobbyChannel: { state: 'ok', channelId: '123456789012345678' },
     channelCount: 10,
     memberDataOk: true,
     presencesCached: 3,
@@ -258,5 +261,41 @@ describe('describeConfigChange', () => {
 
   it('keeps "Saved." for other settings', () => {
     expect(describeConfigChange('limits', { hangoutCap: 5 })).toBe('Saved.');
+  });
+});
+
+describe('/admin config replies', () => {
+  it('use the clear first line, not just "Saved."', async () => {
+    const { vi } = await import('vitest');
+    const service = await import('../../src/domain/guild-settings/service.js');
+    const settings = {
+      guildId: '1',
+      lobbyChannelId: '42',
+      notPlayingRoleId: null,
+      emptyVcTtlMin: 10,
+      escalationMin: 6,
+      lobbyExpiryMin: 30,
+      hangoutCap: 7,
+      maxSquadCap: 7,
+      notifyVia: 'dm',
+      timezone: 'UTC',
+    };
+    const spy = vi.spyOn(service, 'updateGuildSettings').mockResolvedValue(settings as never);
+    const editReply = vi.fn(async () => undefined);
+    const interaction = {
+      guild: { id: '1' },
+      memberPermissions: new PermissionsBitField(PermissionFlagsBits.ManageGuild),
+      options: {
+        getSubcommandGroup: () => 'config',
+        getSubcommand: () => 'lobby-channel',
+        getChannel: () => ({ id: '42' }),
+      },
+      editReply,
+    };
+    await adminCommand.execute(interaction as never, { db: {} } as never);
+    expect(editReply).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.stringMatching(/^Lobby channel set to <#42>\./) }),
+    );
+    spy.mockRestore();
   });
 });
