@@ -521,6 +521,20 @@ describe('deleting channels', () => {
     expect(await checkChannel(deps(), '7400000000000000003')).toBe('deleted');
   });
 
+  it("redraws the lobby's post when its channel is deleted", async () => {
+    const opened = await filledLobby(2);
+    await openLobbyChannels(deps(), opened.id);
+    const channelId = (await getLobbyView(db(), opened.id))?.channels[0]?.channelId ?? '';
+    await db()
+      .update(tempChannel)
+      .set({ createdAt: new Date(Date.now() - 3_600_000) })
+      .where(eq(tempChannel.channelId, channelId));
+    const editsBefore = discord.edits.length;
+    expect(await checkChannel(deps(), channelId)).toBe('deleted');
+    expect(discord.edits.length).toBe(editsBefore + 1);
+    expect((await getLobbyView(db(), opened.id))?.channels).toEqual([]);
+  });
+
   it('waits while the bot process is not counting voice states', async () => {
     await voiceChannel('7400000000000000004', 60);
     heartbeat = false;

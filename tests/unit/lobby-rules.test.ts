@@ -259,6 +259,14 @@ describe('buildLobbyPost', () => {
     }
   });
 
+  it('says the channel has closed once it is gone, instead of linking "#unknown"', () => {
+    const played = JSON.stringify(json(view({ status: 'filled', deliveredAt: new Date() }, 5)));
+    expect(played).toContain('its channel has closed');
+    expect(played).not.toContain('<#');
+    const pending = JSON.stringify(json(view({ status: 'filled' }, 5)));
+    expect(pending).toContain('Setting up your channel');
+  });
+
   it('stays within Discord limits with 99 members', () => {
     const big = view({ size: 99 }, 99);
     const counted = countComponents(json(big));

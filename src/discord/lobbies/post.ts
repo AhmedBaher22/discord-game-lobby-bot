@@ -36,11 +36,15 @@ function statusLine(view: LobbyView): string {
     case 'filled':
       return channels
         ? `**Full.** Your channel: ${channels}`
-        : '**Full.** Setting up your channel, links are on their way.';
+        : lobby.deliveredAt
+          ? '**Full.** The lobby has played; its channel has closed.'
+          : '**Full.** Setting up your channel, links are on their way.';
     case 'started':
       return channels
         ? `**Started** with ${view.members.length} players. Your channel: ${channels}`
-        : `**Started** with ${view.members.length} players. Setting up your channel.`;
+        : lobby.deliveredAt
+          ? `**Started** with ${view.members.length} players. The lobby has played; its channel has closed.`
+          : `**Started** with ${view.members.length} players. Setting up your channel.`;
     case 'expired':
       return '**Expired:** nobody filled it in time.';
     case 'cancelled':

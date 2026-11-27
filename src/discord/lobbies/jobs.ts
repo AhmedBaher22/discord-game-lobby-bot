@@ -8,6 +8,7 @@ import {
 import { channelDecision } from '../../domain/lobbies/rules.js';
 import {
   expireLobby,
+  getLobbyView,
   lobbiesOwedChannels,
   overdueLobbies,
   pruneClosedLobbies,
@@ -28,8 +29,13 @@ async function deleteChannel(deps: LobbyJobDeps, channelId: string): Promise<voi
       throw error;
     }
   }
-  await forgetTempChannel(deps.db, channelId);
+  const row = await forgetTempChannel(deps.db, channelId);
   deps.logger.info({ channelId }, 'Temporary channel deleted');
+  // The post's link to a deleted channel would read "#unknown"; say it has closed instead.
+  if (row?.lobbyId) {
+    const view = await getLobbyView(deps.db, row.lobbyId);
+    if (view) await editLobbyPost(deps.rest, view, deps.logger);
+  }
 }
 
 /**

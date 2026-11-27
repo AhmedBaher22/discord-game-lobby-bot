@@ -8,7 +8,7 @@ import {
   touchTempChannel,
 } from '../../domain/lobbies/channels.js';
 import { LAST_LEAVE_GRACE_MS } from '../../domain/lobbies/rules.js';
-import { removeFromOpenLobbies } from '../../domain/lobbies/service.js';
+import { getLobbyView, removeFromOpenLobbies } from '../../domain/lobbies/service.js';
 import type { AppContext } from '../types.js';
 import {
   GATEWAY_HEARTBEAT_KEY,
@@ -144,8 +144,12 @@ export function registerLobbyEvents(ctx: AppContext): { stop(): Promise<void> } 
     known.delete(channel.id);
     touched.delete(channel.id);
     forgetTempChannel(db, channel.id)
-      .then((row) => {
-        if (row) logger.info({ channelId: channel.id }, 'Temporary channel removed by hand');
+      .then(async (row) => {
+        if (!row) return;
+        logger.info({ channelId: channel.id }, 'Temporary channel removed');
+        // Its lobby post no longer links a channel that's gone.
+        const view = row.lobbyId ? await getLobbyView(db, row.lobbyId) : undefined;
+        if (view) await editLobbyPost(client.rest, view, logger);
       })
       .catch((err: unknown) => logger.error({ err }, 'Could not forget a deleted channel'));
   });
