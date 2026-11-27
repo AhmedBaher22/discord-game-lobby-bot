@@ -297,7 +297,7 @@ async function handleConfig(
   }
   const updated = await updateGuildSettings(ctx.db, guild.id, patch);
   await interaction.editReply({
-    content: `Saved.\n\n${formatSettings(updated)}`,
+    content: `${describeConfigChange(sub, patch)}\n\n${formatSettings(updated)}`,
     allowedMentions: { parse: [] },
   });
 }
