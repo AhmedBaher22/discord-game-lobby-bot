@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on the branch; live checks with you next. Results go in [M4-results.md](M4-results.md). |
+| **Status** | Complete. Every acceptance check passed; see the [results](M4-results.md). |
 | **Branch** | `milestone/m4-lobbies`, created from `main` and pushed to GitHub |
 | **Budget** | 23 hours planned against 20 in the original plan. Section 12 has the options. |
 | **Result** | A member starts a lobby for one of their games, others join with a button, and when it fills everyone gets a private voice channel capped at the party size, which cleans itself up |
