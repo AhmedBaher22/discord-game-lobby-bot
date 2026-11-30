@@ -1,302 +1,407 @@
-# Milestone 7: Cloud Release (Implementation Plan)
+# Cloud Release (Implementation Plan)
 
 | | |
 |---|---|
 | **Status** | Plan, waiting for your review. No code yet. |
-| **When** | After Milestone 6 (friends and friend groups). Section 13 asks whether it should come straight after Milestone 5 instead. |
-| **Branch** | `milestone/m7-cloud-release`, created from `main` and pushed to GitHub |
-| **Budget** | 14 hours |
-| **Running cost** | **$0 a month** on Oracle Cloud's Always Free tier, with free backups and free monitoring |
-| **Result** | The bot runs around the clock in the cloud on the client's servers, deploys with one click, backs itself up nightly, and alerts us when it's down |
+| **When** | **Now, before Milestone 5 (notifications) and Milestone 6 (friends).** It was first planned as M7, after M6, so the branch and this file keep the M7 name. Section 14 covers numbering. |
+| **Branch** | `milestone/m7-cloud-release`, from `main`, pushed to GitHub |
+| **Budget** | 16 hours (was 14: automatic release deploys add 2) |
+| **Running cost** | **$0, with no route for a charge to reach your card.** Every service is used on a free plan that cannot bill: Oracle stays an Always Free account and is never upgraded. |
+| **Result** | Beta 1 runs in the cloud 24/7. Merging `main` into the `release` branch tests the code and, if every test passes, updates the live bot automatically. If the new version isn't healthy, the previous one comes back by itself. |
+
+Facts were checked on 2026-11-30 against the pages in section 16. Free plans change, so the numbers are checked again on setup day.
 
 ## 1. What this milestone delivers
 
-At the end of M7 the bot no longer depends on your PC:
-
-- **A cloud server** on Oracle Cloud's Always Free tier, running the bot, the worker, Postgres and Redis together. It costs nothing to run.
-- **A production bot** on the client's own Discord application, separate from our test bot, with its commands registered for every server.
-- **One-click deployments** from GitHub. Each deploy backs up the database, applies migrations, restarts the bot, checks it's healthy, and rolls back automatically if it isn't.
-- **Nightly backups** to a second, independent provider (Backblaze B2, free up to 10 GB), with a tested restore.
-- **Monitoring:** an alert by email and Discord within about 10 minutes if the bot stops, or if a backup is missed.
-- **A hardened server:** key-only SSH, a firewall with no open ports apart from SSH, automatic security updates, and secrets readable only by root.
-- **A runbook** covering restart, logs, rollback, restoring a backup, rotating the bot token, and rebuilding the server from scratch.
-- **A rebuild script** that turns any fresh Ubuntu server into a working bot host in under an hour. This protects us if Oracle reclaims the server or we ever need to move.
-
-**Note on numbering:** this milestone becomes M7. The later milestones move up one number each: clan trees become M8, game nights M9 and M10, and so on, with trials as M15.
+- **A cloud server** on Oracle Cloud's Always Free tier. It runs the bot, the background worker, Postgres and Redis together, with your PC switched off.
+- **A production bot**, a separate Discord application from our test bot, with its commands registered on every server it joins.
+- **A release branch with continuous deployment.** Work merges into `main` as today. When `main` is merged into `release`, GitHub Actions:
+  1. runs every check: format, lint, types, migrations, 382 tests, and the Docker build;
+  2. only if all of them pass, tells the server to deploy that exact commit;
+  3. the server backs up the database, builds the new version, applies migrations, registers commands, and restarts;
+  4. it waits for the bot to report healthy; if it doesn't within 2 minutes, it puts the previous version back.
+- **Manual controls.** A "Redeploy" button deploys any earlier release commit; this is how you roll back on purpose. Reverting a merge on `release` does the same automatically.
+- **Nightly backups**, encrypted, to a second company (Backblaze B2, free, no card), with a restore that is actually tested.
+- **Monitoring.** An email alert within about 10 minutes if the bot stops or a backup is missed. GitHub also emails you when a deploy fails.
+- **A hardened server:** key-only SSH, a firewall that admits only SSH, automatic security updates, and secrets readable only by root.
+- **A runbook** for restart, logs, rollback, restoring a backup, rotating the bot token, and rebuilding the server from scratch.
 
 ## 2. What the bot needs from a host
 
 | Need | Why | Effect on the choice |
 |---|---|---|
-| **Always on, 24/7** | A Discord bot keeps one long-lived connection to Discord's gateway. It can't sleep, and it can't run as "serverless" functions. | Rules out free tiers that sleep when idle (such as Render's free web services) |
-| **About 1.5 GB of memory** | Node with the full member list of three 5,500-member communities (about 30 MB of members, plus presences), Postgres (about 300 MB), Redis (under 100 MB) and the operating system | 1 GB machines are tight; 2 GB or more is comfortable |
-| **A few GB of disk** | The database grows slowly (game lists, lobby history kept 30 days) | Any VM is enough |
-| **No inbound traffic** | The bot connects out to Discord. Nothing connects in. | No domain, no web certificate, no open ports except SSH |
-| **Durable storage** | Postgres holds the truth, and Redis holds job timers | A real disk, not a disposable container |
-| **Off-site backups** | A free cloud account can be reclaimed or closed | Backups go to a different provider |
+| **Always on** | A Discord bot keeps one long-lived connection to Discord's gateway. It can't sleep or run as "serverless" functions. | Rules out free tiers that sleep when idle |
+| **About 1.5 GB of memory** | Node with member lists for three 5,500-member communities, Postgres, Redis and the operating system. **Measured in Part C before the server is sized.** | 1 GB machines are too tight |
+| **No inbound traffic** | The bot connects out to Discord. Nothing connects in except our SSH. | No domain, no certificate, no web ports |
+| **A real disk** | Postgres holds the truth; Redis holds job timers | A VM with a persistent disk, not a throwaway container |
+| **Off-site backups** | A free account can be closed or reclaimed | Backups go to a different company |
 
-## 3. Choosing the provider
+## 3. The provider: Oracle Cloud Always Free
 
-Checked on 2026-11-29. Free tiers change often, so the numbers are re-checked on the day of setup.
+| Option | Can it charge your card? | What you get | Verdict |
+|---|---|---|---|
+| **Oracle Always Free (never upgraded)** | **No.** Without an upgrade the account has no way to bill. During the first 30 days a $300 trial credit covers anything that isn't free, and the card isn't charged. | Up to 2 ARM cores and 12 GB of memory (Ampere A1), 200 GB of disk, 10 TB of outbound traffic a month | **Chosen** |
+| Google Cloud e2-micro | **Yes**, if a free limit is passed, such as 1 GB of outbound traffic a month. A budget alert only warns; it doesn't stop billing. | 1 GB memory, a quarter of a core | Breaks your no-charge rule; emergency fallback only |
+| AWS free plan | After 6 months or $200 of credits | Small VMs | Not free in the long run |
+| Render, Railway, Fly.io | Paid for an always-on worker | Trial credit, or sleeping free tiers | Not free |
+| Hetzner | €5.49 or more a month | A small VM | Paid fallback only |
 
-| Option | Monthly cost | What you get | Always on? | Verdict |
-|---|---|---|---|---|
-| **Oracle Cloud Always Free, Ampere A1** | **$0** | 2 ARM cores, **12 GB memory**, 200 GB disk, 10 TB outbound traffic a month, 20 GB object storage | Yes. An idle instance may be reclaimed (see below). | **Chosen.** Eight times the memory we need, at no cost. |
-| Google Cloud free tier (e2-micro) | $0 | 2 shared cores (about a quarter of a core sustained), **1 GB memory**, 30 GB disk, **1 GB outbound traffic a month**, US regions only | Yes | **Fallback.** Workable with swap and a tuned Postgres, but tight. |
-| AWS free plan | $0 for up to 6 months | Up to $200 in credits for new accounts (since July 2025), then normal prices | Until the credits run out | Not free in the long run |
-| Render | About $7 a month or more | The free tier sleeps after 15 minutes without web traffic. A bot needs a paid background worker, and the database and Redis cost extra. | Only when paid | Too expensive for what it gives |
-| Railway, Fly.io | Usage-billed | Trial credit only; no lasting free tier for new users | Only when paid | Not free |
-| Hetzner Cloud | From €5.49 a month, plus a public IPv4 address | Shared-core VMs in the EU and US (exact specs checked on the day) | Yes | **Paid fallback**, if we ever need to leave the free tiers |
+### Oracle's free limits, and what we use
 
-**Why Oracle:** it's the only option that is free indefinitely and gives far more than the bot needs. The bot, Postgres and Redis use about 1.5 GB of the 12 GB.
+| Limit (Always Free, home region) | Free amount | We use | Room left |
+|---|---|---|---|
+| Ampere A1 cores | 1,500 core-hours a month (2 cores all month) | 2 cores × 744 h = 1,488 in a 31-day month | Within the limit |
+| Ampere A1 memory | 9,000 GB-hours a month (12 GB all month) | 4 GB × 744 h = 2,976 (see "idle rule" below) | 67% unused |
+| Boot and block disk | 200 GB in total | One 50 GB boot disk | 150 GB |
+| Outbound traffic | 10 TB a month | Well under 10 GB (estimate: Discord API calls and updates) | Over 99% unused |
+| Public IP | One per free VM | One | n/a |
+| Object Storage | 20 GB | Not used: backups go to Backblaze | n/a |
 
-**Oracle's 2026 change:** this year Oracle halved the free ARM allowance, from 4 cores and 24 GB to the current 2 cores and 12 GB. Its documentation now gives "1,500 OCPU hours and 9,000 GB hours per month", which is exactly 2 cores and 12 GB running all month. That is still far more than we need.
+### The idle rule: why the server gets 4 GB, not 12
 
-**The two Oracle risks, and how we handle them:**
+Oracle's page says an Always Free instance **may be reclaimed** if, over 7 days, all three of these stay below 20%:
 
-| Risk | What Oracle says | What we do |
-|---|---|---|
-| **Idle reclamation** | An Always Free instance "may be reclaimed" if, over 7 days, CPU (95th percentile), network and memory use all stay under 20%. A quiet bot can look idle. | Upgrade the account to **Pay As You Go**. Always Free resources stay free on it, and the community widely reports that reclamation doesn't apply to paid accounts. Oracle's page doesn't say so explicitly, so we also set a **$1 budget alert**, keep **off-site backups**, and keep the **rebuild script**, so a reclaimed server returns within an hour. We do **not** run fake load to look busy. |
-| **"Out of host capacity"** | Oracle's note: a temporary shortage of free shapes in the home region | Try the region's other availability domains, retry later, or upgrade to Pay As You Go, which gets priority. The home region is chosen carefully, because Always Free works only there and the choice is permanent. |
+- CPU use at the 95th percentile;
+- network use;
+- memory use, which applies to A1 shapes only.
 
-## 4. The deployment design
+A quiet bot uses little CPU or network, so **memory decides it.** On 12 GB, our roughly 1.5 GB is about 12%, which counts as idle. On 4 GB the same real workload is about 35–40%, safely above the line.
+
+So the server is **sized to what the bot really uses**. We don't run fake load. The upgrade-to-Pay-As-You-Go answer used in the first draft of this plan is dropped, because a paid account could charge your card. The steps:
+
+1. **Part C** measures the production stack's real memory use on our machine.
+2. The VM is created with 2 cores and 4 GB. The cores make builds fast, and the CPU rule doesn't matter once memory is above 20%.
+3. A week after go-live, Oracle's own memory chart is checked against a target of 30–70%. If needed, the VM is resized; that takes a reboot of about 2 minutes.
+
+The off-site backups and the rebuild script stay as the safety net either way.
+
+### Other Oracle facts that shape the plan
+
+- **Home region is permanent**, and Always Free VMs and disks exist only there. Disks created outside it are billed (during the trial, against the credit). Decision 3 picks the region.
+- **"Out of host capacity"** means Oracle has no free A1 machines in that region right now. Oracle's advice is to try another availability domain or wait and retry. The free answer is persistence: retry at quiet hours, try each availability domain, or start with 1 core and resize later. Upgrading would fix it, but you ruled upgrading out.
+- **Only "Always Free-eligible" resources are created.** The console marks them. During the 30-day trial the console also offers paid shapes; I give you exact click-paths so nothing paid is ever selected. At the end of the trial, anything not free is stopped, which costs nothing.
+- **Sign-up card check.** Oracle asks for a card to verify identity. Oracle's FAQ and sign-up pages refused our automated reading, so the hold amount couldn't be confirmed. In the past it has been a small temporary authorization that is released. Prepaid and virtual cards are often refused. You'll see the exact wording on the sign-up page.
+
+## 4. The release flow
 
 ```text
- GitHub (main branch)
-   │  "Deploy" button (or a release tag)
-   ▼
- GitHub Actions ── runs the full CI first ── then SSH ──▶ Oracle VM (Ubuntu, ARM)
-                                                       │
-                                                       ├─ deploy.sh: back up DB → build image → migrate
-                                                       │            → restart → health check → roll back if unhealthy
-                                                       │
-                                                       ├─ docker compose (production file)
-                                                       │     bot+worker │ postgres 18 │ redis 8 (no ports published)
-                                                       │
-                                                       ├─ nightly backup timer ──▶ Backblaze B2 (encrypted)
-                                                       └─ 5-minute health timer ──▶ Healthchecks.io ──▶ email + Discord alert
+ milestone branch ──PR──▶ main ──PR "Release …"──▶ release
+   CI on every push        CI                      │ push to release triggers release.yml
+                                                    ▼
+                         ┌──────────── GitHub Actions (GitHub's machines) ─────────────┐
+                         │ job "test": the full CI on that exact commit                 │
+                         │ job "deploy" (only if "test" passed):                        │
+                         │    ssh deploy@server  <commit>   (a key that can do only    │
+                         │                                   this one thing)            │
+                         └──────────────────────────────────────┬──────────────────────┘
+                                                                ▼
+ Oracle VM (Ubuntu 24.04, ARM) ── deploy.sh <commit>
+   1. check the commit is on origin/release (nothing else can be deployed)
+   2. git fetch with a read-only key; build image lobby-bot:<commit>
+   3. back up the database (local copy + Backblaze)
+   4. run migrations in a one-off container
+   5. register slash commands (bulk overwrite, safe to repeat)
+   6. start the new version; wait up to 2 min for /healthz = healthy
+   7. healthy → keep it, remember it as "current"; otherwise → restart the previous image
+   8. exit code goes back to GitHub: a red run and an email if it failed
 ```
 
-Choices made in the design, each with the main alternative:
+### Branches
 
-| Decision | Chosen | Why | Alternative |
+| Branch | What it holds | How it changes |
+|---|---|---|
+| `milestone/…`, `fix/…` | Work in progress | Pushed freely; CI runs on every push |
+| `main` | The next release, always green | Pull requests from work branches |
+| `release` | **Exactly what runs in production** | Only by merging `main`, or a hotfix branch, through a pull request |
+
+- **A normal release:** open a pull request from `main` into `release` titled "Release beta 1.1" and merge it. The deploy starts by itself in about 4 minutes and takes 5 to 8.
+- **Hotfix:** branch from `release`, open a PR into `release`, merge it (it deploys), then merge `release` back into `main`.
+- **Roll back:** revert the bad merge on `release`, which deploys the reverted state; or press **Redeploy** in the Actions tab with an earlier release commit.
+- **History:** every successful deploy is tagged (`deploy-<run number>`), so GitHub shows exactly what ran when.
+
+### What GitHub Free allows on a private repository
+
+| Feature | On GitHub Free, private repo | Effect |
+|---|---|---|
+| Branch protection or rulesets on `release` | **Not available.** GitHub's API told us so for this repo: "Upgrade to GitHub Pro or make this repository public". | Nothing technically stops a direct push to `release`. **The tests still gate every deploy**, because the deploy job runs only after the test job passes on that commit. The "PR only" rule is a convention; Decision 6 covers this. |
+| Deployment environments, with approvals and environment secrets | Not available (Pro or Team needed) | The server's key lives in **repository secrets**, which Free does allow. The deploy key can only run the deploy script. |
+| Actions minutes | $12 of included usage a month, about 2,000 Linux minutes | CI takes about 3.5 minutes a run. 40 runs a month is about 140 minutes, under 10%. Without a payment method on GitHub, going over **blocks** runs rather than charging. |
+
+### Why GitHub's machines connect to the server, rather than a runner on the server
+
+| | Chosen: GitHub-hosted job connects over SSH | Alternative: self-hosted runner on the server |
+|---|---|---|
+| Cost | Free (about 1 minute per deploy) | Free |
+| Software on the server | None beyond SSH | The runner service, about 150 MB of memory, kept up to date |
+| Who can run code on the server | Only the deploy key, locked to `deploy.sh <commit>` | Any workflow that targets the runner. GitHub warns this can be abused by anyone who can push to the repo. |
+| ARM support | n/a | GitHub lists Linux ARM64 runners among architectures it marks as preview |
+| Needs SSH open to the internet | Yes, key-only and with fail2ban | No |
+
+## 5. Production design
+
+| Decision | Chosen | Why |
+|---|---|---|
+| Shape | One VM, Docker Compose | The same as development, $0, and simple |
+| Image build | On the server, from the exact commit | The server is ARM, so the build is native. No registry is needed, so no storage quota, and GitHub minutes stay low. |
+| Processes | One app container in `PROCESS_ROLE=all` (bot and worker), plus Postgres 18 and Redis 8 | As today. They can be split later without code changes. |
+| Ports | None published. Postgres, Redis and `/healthz` are reachable only inside Docker. | Nothing to attack except SSH |
+| Migrations | Forward-only, run before the new version starts, with a backup taken just before | A rollback to the previous image works because migrations only add things. A destructive change waits a release (expand, then contract). |
+| Commands | `deploy-commands --target prod` on every deploy | Bulk overwrite, so an unchanged list doesn't count against Discord's daily creation limit |
+| Game catalog | The hand-checked list loads on the first deploy, and again when `data/catalog` changes | The import is already safe to repeat (M2) |
+| Secrets | `/etc/lobby-bot/.env`, root-only (mode 600) | Never in git, GitHub or chat. **You type the bot token straight into the server** with a helper that hides the input. |
+| Health | The existing `/healthz` (database, Redis, worker, Discord gateway) | Already used by Docker. Deploys and monitoring reuse it. |
+| Logs | Docker log rotation: 10 MB × 5 files per container | The disk never fills with logs |
+| Restarts | `restart: unless-stopped`, and Docker starts on boot | Survives crashes and reboots. M4's reconciliation tidies lobby channels after a restart. |
+| Operating system updates | Unattended security upgrades; when a kernel update needs one, a reboot at 04:30 UTC | About a minute of downtime only when needed; monitoring watches it |
+
+## 6. Security
+
+- **SSH:**
+  - key-only;
+  - no root login and no passwords;
+  - `fail2ban` on;
+  - two keys only: your admin key, and the CI deploy key, which is limited by a `command=` rule to `deploy.sh <commit>`, with no shell and no port forwarding.
+- **Firewall:** Oracle's network rules and `ufw` both allow only TCP 22 inbound.
+- **Server identity:** the server's SSH host key is pinned in a GitHub secret, so GitHub would refuse to deploy to an impostor.
+- **Repository access from the server:** a read-only deploy key for this one repository.
+- **Secrets:**
+  - the bot token, a 32-character random database password, and the B2 key live only in the root-only `.env`;
+  - the app runs as a non-root user inside its container (already the case);
+  - backups are encrypted with `age`. The private key stays with you, offline in your password manager, so a leaked B2 bucket is unreadable.
+- **Token rotation:** a runbook step resets the token in the Developer Portal and restarts the bot in about 2 minutes.
+
+## 7. Backups and restore
+
+| What | When | Where | Kept |
 |---|---|---|---|
-| Shape | **One VM with Docker Compose** | Matches development exactly, costs nothing, and is simple to run | Managed database and Redis (they cost money or are too limited when free) |
-| Where the image is built | **On the server itself, from the exact commit** | The server is ARM. Building there is native and needs no image registry, and GitHub runner minutes stay minimal. | Build for ARM in GitHub Actions and push to GitHub's container registry (slower emulated builds, and private packages use storage quota) |
-| Deploy trigger | **A manual "Deploy" button** in GitHub Actions, running only after CI passes | We decide when the client's servers change, and nothing deploys unchecked | Deploy on every push to `main` |
-| Rollback | **Automatic** if the bot isn't healthy within 2 minutes: the previous image is kept and restarted | A bad release never stays up | Manual only |
-| Migrations | Forward-only, with a **database backup taken just before each one** | Undoing a migration means restoring that backup | Down-migrations (error-prone) |
-| Discord commands | Registered globally by the deploy, **only when their definitions changed** | Discord limits how often commands can be created | Register by hand |
-| Secrets | A root-only `/etc/lobby-bot/.env`, never in git or GitHub | Simple and safe | A secrets manager (unnecessary for one server) |
-| Backups | `pg_dump` nightly and before each deploy, encrypted, to **Backblaze B2** | A different company from the host, so a closed Oracle account can't take the backups with it. Free up to 10 GB; our dumps are a few MB. | Oracle Object Storage (free, but at the same provider) |
-| Monitoring | A **push** check to **Healthchecks.io** every 5 minutes | Nothing has to be opened to the internet | A pull monitor such as UptimeRobot, which would need the health port exposed |
-| Process roles | One container running both bot and worker (`PROCESS_ROLE=all`), as today | The simplest option; they can be split later without code changes | Separate containers from day one |
+| `pg_dump` (compressed, encrypted) | Every night at 03:30 UTC | Backblaze B2 bucket, plus a local copy | 30 days in B2; 7 days locally |
+| The same | Just before every deploy | B2 and local | Same rules |
+| Redis | Not backed up | n/a | Redis holds only timers. Postgres is the truth, and M4's sweep re-creates missing timers. |
 
-## 5. Security of the server
+- Each backup run pings a Healthchecks check. If a night is missed, you get an email.
+- `deploy/restore.sh <file>` restores into a fresh database, checks it, then swaps it in.
+- **Restore drill:** before go-live, last night's backup is restored to a scratch database and its row counts are compared with the live one.
+- Size: today's database is a few MB. B2's 10 GB free tier holds years of these.
 
-- **SSH:** keys only. Root login and passwords are off. Logins come from a deploy key used by GitHub Actions and from your own key.
-- **Firewall:** both Oracle's network rules and the server's `ufw` allow only SSH. Postgres, Redis and the health port are never published, and are reachable only inside Docker.
-- **Updates:** Ubuntu's unattended security upgrades, plus `fail2ban` on SSH.
-- **Secrets:** the production bot token, a long random database password and the IGDB keys live in a root-only `.env` (mode 600). The bot runs as a non-root user inside its container (already the case).
-- **Least access:** the server's GitHub deploy key can only read the repository.
-- **Token rotation:** a runbook step resets the Discord token and restarts the bot in about 2 minutes. Use it when people with access change.
+## 8. Monitoring
 
-## 6. Work breakdown
+| Check | How | Alert |
+|---|---|---|
+| Bot healthy | Every 5 minutes, a timer on the server reads `/healthz` inside Docker and, if healthy, pings Healthchecks.io | Email after 10 minutes without a ping. A Discord webhook too, if Healthchecks offers it on the free plan (checked at sign-up). |
+| Backup ran | The nightly backup pings its own check | Email if it is more than 2 hours late |
+| Disk and memory | A daily script; pings a third check with a failure if disk is over 80% | Email |
+| Deploy failed | GitHub Actions | GitHub emails you about a failed run |
+| In Discord | `/admin check` and `/ping` | As today |
 
-### Part A: Accounts and ownership (1 h, mostly guidance for the client)
+Healthchecks.io's free plan has 20 checks; we use 3. No card is mentioned for the free plan.
 
-1. **Oracle Cloud:** the client creates the account, so the client owns it. Sign-up asks for a card to verify identity; Always Free use isn't charged. Choose the home region (section 13), upgrade to Pay As You Go, and set a $1 budget alert to the client's email.
-2. **Backblaze B2** for backups, and **Healthchecks.io** for alerts. Both have free plans.
-3. **Production Discord application**, owned by the client: create it, turn on the Server Members and Presence intents, invite it to the client's servers with our invite link, and send us the token through a secure channel (not chat).
+## 9. Work breakdown
 
-**Done when:** each account exists and we have access, without anyone sharing passwords.
+### Part A: Accounts (about 1.5 h, mostly your steps; section 12 lists them)
 
-### Part B: Building the server (3 h)
+1. **Oracle Cloud account.** You create it, choose the home region (decision 3), and verify the card. **Never press Upgrade.** Optionally, set a $1 budget alert as a tripwire.
+2. **Production Discord application** (decision 4). Turn on the Server Members and Presence intents, and invite it to the test server first.
+3. **Backblaze B2:**
+   - create the account (no card);
+   - create a private bucket;
+   - create an application key that can use only that bucket.
+4. **Healthchecks.io:** create the account and three checks.
 
-1. Create an Ampere A1 VM: 2 cores, 12 GB, Ubuntu LTS for ARM, a 100 GB boot disk, and network rules allowing only SSH.
-2. `deploy/bootstrap.sh`, a repeatable setup script:
-   - creates a deploy user with SSH hardening, `ufw` and `fail2ban`;
-   - turns on unattended upgrades, adds 2 GB of swap and sets the timezone to UTC;
-   - installs Docker Engine with the Compose plugin, with log rotation set to 10 MB × 5 files per container;
-   - creates the folder layout (`/opt/lobby-bot`, `/etc/lobby-bot`, `/var/backups/lobby-bot`).
-3. Run it twice to prove it's safe to re-run.
+**Done when:** each account exists, and no password or token has been sent in chat.
 
-**Done when:** a fresh VM becomes a ready host by running one script, and a port scan shows only SSH open.
+### Part B: The server (3 h)
+
+1. You create the VM following my click-path:
+   - the Always Free-eligible `VM.Standard.A1.Flex` shape, with 2 cores and 4 GB;
+   - Canonical Ubuntu 24.04 for ARM;
+   - a 50 GB boot disk;
+   - a public IP;
+   - the SSH public key I generate.
+
+   If you see "Out of host capacity", follow the retry steps.
+2. `deploy/bootstrap.sh`, run by me over SSH. It is safe to run again.
+   - Creates the `deploy` user, hardens SSH, and sets up `ufw` and `fail2ban`.
+   - Turns on unattended upgrades, adds 2 GB of swap, and sets the clock to UTC.
+   - Installs Docker Engine and the Compose plugin from Docker's repository, with log rotation.
+   - Creates the folders: `/opt/lobby-bot`, `/etc/lobby-bot`, `/var/backups/lobby-bot`.
+   - Checks that the Oracle Cloud Agent is reporting memory, which the idle rule uses.
+3. Oracle network rules: SSH only.
+
+**Done when:** a second bootstrap run changes nothing, and a port scan from outside shows only port 22.
 
 ### Part C: Production configuration (2 h)
 
 1. `deploy/docker-compose.prod.yml`:
-   - no ports published to the host;
-   - the database password taken from the server's `.env`;
-   - restart policies, health checks on every service, and memory limits (bot 1.5 GB, Postgres 2 GB, Redis 512 MB);
-   - named volumes for data, and Redis's existing settings that never evict data.
-2. `.env.production.example`, documenting every variable. The production values exist only on the server.
-3. Postgres tuned for the VM's memory.
+   - no published ports;
+   - the database password from `.env`;
+   - health checks on every service;
+   - memory limits: app 1.5 GB, Postgres 1 GB, Redis 256 MB;
+   - named volumes;
+   - Redis with no eviction and append-only persistence, as in development.
+2. `deploy/.env.production.example`, documenting every variable; the real values exist only on the server.
+3. `deploy/set-secret.sh NAME`, so you can type a secret straight into the server's `.env` without it appearing on screen or in shell history.
+4. **Memory measurement:** run the production stack on our machine with the test bot and the full member lists loaded, and record the peak. This confirms the 4 GB choice before the VM exists.
+5. Postgres settings tuned for a 4 GB machine.
 
-**Done when:** the stack starts on the VM from the production file, survives a reboot, and stores nothing secret in git.
+**Done when:** the production stack runs locally from these files with nothing secret in git, and the memory figure is recorded.
 
-### Part D: The deploy pipeline (3 h)
+### Part D: The release pipeline (4 h)
 
-1. `deploy/deploy.sh <commit>`, run on the server:
-   - fetch the commit, and build an image tagged with it, keeping the previous image;
-   - back up the database, then apply migrations;
-   - restart, and wait up to 2 minutes for the health check;
-   - on failure, restart the previous image and report it;
-   - register Discord commands globally when their definitions changed.
-2. `.github/workflows/deploy.yml`:
-   - a manual **Deploy** button, plus release tags;
-   - the existing CI job runs first;
-   - then it connects to the server over SSH, with the key and host fingerprint stored as GitHub secrets, and runs `deploy.sh`.
-3. One deploy at a time, enforced by GitHub's concurrency setting.
+1. `ci.yml` becomes reusable (`workflow_call`), so release runs exactly the same checks. It is unchanged for everyday pushes.
+2. `.github/workflows/release.yml`:
+   - on push to `release`: job `test` (the reusable CI), then job `deploy` (`needs: test`);
+   - `deploy` connects with the deploy key and pinned host key from repository secrets, sends the commit, and streams the server's output into the GitHub log;
+   - `concurrency: production`, so only one deploy runs at a time and none is cancelled midway;
+   - on success, it tags the commit `deploy-<run number>`;
+   - a **Redeploy** button (`workflow_dispatch` with a commit input) for manual rollback.
+3. `deploy/deploy.sh <commit>`: the eight steps in section 4. It is safe against a second deploy starting at the same time (a lock file), and it logs every step.
+4. Tests for the pipeline:
+   - a good commit deploys;
+   - a commit whose `/healthz` stays unhealthy rolls back by itself;
+   - a commit not on `release` is refused;
+   - deploying the same commit twice is harmless.
 
-**Done when:** pressing Deploy on a good commit updates the bot, and deploying a deliberately broken commit rolls back by itself.
+**Done when:** merging a small change into `release` updates the live bot with no manual step, and a deliberately broken release is rolled back with the old version still serving.
 
 ### Part E: Backups and restore (2 h)
 
-1. A nightly backup at 03:30 UTC, run by a systemd timer:
-   - compressed `pg_dump`, encrypted, uploaded to B2 with `rclone`;
-   - kept for 14 days of dailies and 8 weeks of weeklies;
-   - each successful run pings its own Healthchecks check.
-2. `deploy/restore.sh <backup>`: restores into a fresh database, then swaps it in.
-3. **Restore drill:** restore last night's backup on a scratch database and compare row counts.
+1. `deploy/backup.sh`: dump, encrypt with `age`, upload with `rclone`, apply retention, and ping Healthchecks. A systemd timer runs it nightly.
+2. `deploy/restore.sh`, plus the restore drill.
 
-**Done when:** a backup appears in B2 every night, and the drill restores it correctly.
+**Done when:** a backup is in B2, and the drill restores it with matching row counts.
 
 ### Part F: Monitoring (1 h)
 
-1. Every 5 minutes, a timer checks the bot's `/healthz` endpoint inside Docker and pings Healthchecks.io. If no ping arrives for 10 minutes, Healthchecks emails us and posts to a private Discord channel through a webhook.
-2. A daily check of disk and memory, with a warning when the disk passes 80%.
-3. `/admin check` in Discord stays the in-app health view.
+1. Timers for the health ping (every 5 minutes) and the daily disk and memory check.
+2. Alert test: stop the bot and receive the alert; start it again and the alert clears.
 
-**Done when:** stopping the bot raises an alert within about 10 minutes, and starting it again clears the alert.
+### Part G: Go-live and runbook (2.5 h)
 
-### Part G: Go-live and runbook (2 h)
+1. Create the `release` branch from `main` and open the first release PR: **beta 1**.
+2. Merge it. The first automatic deploy loads the catalog and registers commands.
+3. Smoke test on the test server with the production bot:
+   - `/ping` and `/admin check`;
+   - set up a lobby category, the lobby channel and the panel;
+   - a 2-player lobby fills, the channel appears, and it is cleaned up afterwards;
+   - restart the server during a lobby; channels are reconciled.
+4. Leave the test bot on your PC for development; production runs in the cloud. They are separate applications, so they never clash.
+5. `docs/runbook.md`, plus `docs/setup.md` and the README updated, and `docs/milestones/M7-results.md`.
+6. Inviting the production bot to the client's servers, done together with the client using the admin manual. This can happen any time after the smoke test.
 
-1. First production deploy and global command registration.
-2. Server setup for the client's servers, following the admin manual (categories, lobby channel, setup panel, roles). Done together with the client.
-3. Smoke test on a client server: a 2-player lobby fills, the voice channel appears, and it's cleaned up afterwards.
-4. `docs/runbook.md` covers:
-   - deploy, restart and logs;
-   - rollback, and restoring a backup;
-   - rotating the token;
-   - rebuilding the server elsewhere: on Google Cloud's e2-micro, or on Hetzner.
-
-**Done when:** the bot answers on the client's server from the cloud, with your PC switched off.
+**Done when:** the bot answers 24/7 from the cloud with your PC off.
 
 ### Hours
 
 | Part | Hours |
 |---|---|
-| A: Accounts and ownership | 1 |
-| B: Building the server | 3 |
+| A: Accounts | 1.5 |
+| B: The server | 3 |
 | C: Production configuration | 2 |
-| D: The deploy pipeline | 3 |
+| D: The release pipeline | 4 |
 | E: Backups and restore | 2 |
 | F: Monitoring | 1 |
-| G: Go-live and runbook | 2 |
-| **Total** | **14** |
+| G: Go-live and runbook | 2.5 |
+| **Total** | **16** |
 
-The original plan's M13 (Hardening and deploy, 20 hours) included deployment. Moving it here reduces that milestone by about 8 hours, so the net addition to the project is about 6 hours.
+The original plan's M13 included deployment. Moving it here takes about 8 hours off M13, so the net addition is about 8 hours.
 
-## 7. Monthly cost
+## 10. Files added or changed
 
-| Item | Cost |
+| File | Purpose |
 |---|---|
-| Oracle Always Free VM, disk and traffic | $0 |
-| Backblaze B2 (backups well under 10 GB) | $0 |
-| Healthchecks.io (free plan) | $0 |
-| GitHub Actions (a few minutes per deploy) | $0, within the free minutes |
-| Domain and web certificate | Not needed |
-| **Total** | **$0**. The $1 Oracle budget alert would tell us before anything were ever charged. |
-
-## 8. Commands and files added
-
-| Item | Purpose |
-|---|---|
-| **Deploy** button (GitHub, Actions tab) | Release a checked commit to production |
-| `deploy/bootstrap.sh` | Turn a fresh Ubuntu server into a bot host |
+| `.github/workflows/ci.yml` | Also callable by the release workflow |
+| `.github/workflows/release.yml` | Test, then deploy, on every push to `release`; the Redeploy button |
+| `deploy/bootstrap.sh` | Turns a fresh Ubuntu ARM or x86 server into a bot host |
 | `deploy/docker-compose.prod.yml` | The production stack |
-| `deploy/deploy.sh` | Back up, build, migrate, restart, check, roll back |
-| `deploy/backup.sh`, `deploy/restore.sh` | Nightly backups and restores |
-| `.env.production.example` | Every production setting, documented |
+| `deploy/.env.production.example` | Every production setting, documented |
+| `deploy/deploy.sh` | Check, back up, build, migrate, register commands, restart, health-check, roll back |
+| `deploy/ssh-deploy-command.sh` | The only thing the CI key may run: validates the commit, calls `deploy.sh` |
+| `deploy/backup.sh`, `deploy/restore.sh` | Backups and restores |
+| `deploy/set-secret.sh` | Type a secret into the server without it showing |
+| `deploy/systemd/*` | Backup, health-ping and disk-check timers |
 | `docs/runbook.md` | What to do when something happens |
 
-## 9. Order of work and testing
+## 11. Testing and acceptance
 
-**Order:** A (accounts, which can take the client a day), then C and D, which can be tested on a local Linux VM before the Oracle server exists, then B, E, F and G.
-
-| Check | How |
-|---|---|
-| Bootstrap is repeatable | Run it twice on a fresh VM; the second run changes nothing |
-| Nothing is exposed | A port scan from outside shows only SSH |
-| Survives a reboot | Reboot the VM; the bot comes back by itself and lobbies keep working |
-| Deploy works | Deploy a small change; the bot shows it |
-| Rollback works | Deploy a commit that fails its health check; the previous version is back within 3 minutes |
-| Backups restore | The restore drill matches row counts |
-| Alerts fire | Stop the bot; the alert arrives; start it; the alert clears |
-| Lobbies work end to end | A 2-player lobby on a client server, from the cloud |
-| Restart safety holds in the cloud | Restart the bot during a lobby; channels are reconciled, as in M4 |
-
-## 10. Deliverables and acceptance
-
-**Deliverables:** the cloud server and production bot; the bootstrap, compose, deploy, backup and restore scripts; the Deploy workflow; monitoring; `docs/runbook.md`; an updated setup guide; and `docs/milestones/M7-results.md`.
-
-**Acceptance:**
-
-| # | Check |
-|---|---|
-| 1 | The production bot runs 24/7 in the cloud, with your PC off |
-| 2 | Monthly cost is $0, shown in the Oracle billing page after the first full month |
-| 3 | One click deploys a checked commit |
-| 4 | A broken release rolls back automatically |
-| 5 | A backup lands off-site every night, and a restore was tested |
-| 6 | An alert arrives within about 10 minutes of the bot stopping |
-| 7 | Only SSH is open, with keys only |
-| 8 | The bot recovers by itself from a server reboot |
-| 9 | The runbook covers restart, rollback, restore, token rotation and a full rebuild |
-| 10 | A lobby works end to end on a client server |
-
-## 11. What we need from the client
-
-| # | Item | Notes |
+| # | Check | How |
 |---|---|---|
-| 1 | **An Oracle Cloud account**, owned by the client | Card verification at sign-up; upgraded to Pay As You Go, with a $1 budget alert; we're added as a user |
-| 2 | **A Backblaze B2 account** | Free; we get an access key restricted to one bucket |
-| 3 | **A production Discord application** | With both privileged intents on; the token sent securely; invited to their servers |
-| 4 | **Which servers, and who sets them up** | For go-live, done together |
-| 5 | **The IGDB keys**, if not sent by then | Turns on the nightly catalog refresh in production |
+| 1 | The bot runs 24/7 in the cloud | It answers with your PC off, and stays up through a server reboot |
+| 2 | **Cost is $0** | Oracle billing shows $0 after the first month. The account was never upgraded, B2 and Healthchecks are on free plans, and GitHub Actions used under its included amount. |
+| 3 | Merging into `release` deploys automatically | A small visible change goes live with no manual step |
+| 4 | Tests gate the deploy | A release commit with a failing test never reaches the server |
+| 5 | A broken release rolls back by itself | A deliberately unhealthy release; the old version keeps serving |
+| 6 | Manual rollback works | Redeploy an earlier release commit |
+| 7 | Backups land off-site nightly, and a restore was tested | Restore drill row counts match |
+| 8 | Alerts fire | Stop the bot: email within about 10 minutes; start it: the alert clears |
+| 9 | Only SSH is open, key-only; the CI key can only deploy | Port scan; try a shell with the CI key and it is refused |
+| 10 | Idle rule satisfied | After a week, Oracle's memory chart shows 30–70% |
+| 11 | Lobbies work end to end from the cloud | 2-player lobby, channel, cleanup, restart reconciliation |
+| 12 | Runbook complete | Restart, logs, rollback, restore, token rotation, full rebuild |
 
-## 12. Risks
+## 12. What I need you to do
 
-| Risk | Likelihood | What happens then |
+I do everything that can be done from here: scripts, the server over SSH, GitHub secrets and keys, the branch, the workflows, tests and documentation.
+
+Some steps are yours alone: they need your identity, your card, or a secret only you should hold. When we reach each one I'll give you click-by-click steps. In summary:
+
+| # | Your step | When | Time |
+|---|---|---|---|
+| 1 | **Create the Oracle Cloud account:** home region (decision 3), card verification, email confirmation. Don't press Upgrade. | Part A | 15–30 min, plus Oracle's approval, which can take up to a day |
+| 2 | **Create the VM** with my click-path (shape, image, disk, my SSH key) and send me its public IP. Retry if capacity is short. | Part B | 10 min a try |
+| 3 | **Create the production Discord application**, turn on two intents, and type its token into the server with `set-secret.sh` (I give you the one command). | Part A/C | 10 min |
+| 4 | **Backblaze B2:** account, bucket and bucket-only key; type the key into the server the same way. | Part A/E | 10 min |
+| 5 | **Healthchecks.io:** account and three checks; send me their three ping URLs (these are not secrets of your accounts). | Part F | 10 min |
+| 6 | **Keep the backup decryption key** that I generate on your PC in your password manager, then delete the file. | Part E | 2 min |
+| 7 | **GitHub billing check:** confirm whether a payment method is on your GitHub account. If yes, I'll show you how to set the Actions budget to $0, so going over is blocked instead of billed. | Part D | 2 min |
+| 8 | **Review and merge the first release PR** (beta 1). | Part G | 5 min |
+| 9 | **Smoke test** with me in Discord, as in earlier milestones. | Part G | 20 min |
+
+## 13. Risks
+
+| Risk | Likelihood | Handling |
 |---|---|---|
-| Oracle has no free capacity in the chosen region | Medium | Try other availability domains, retry later, or upgrade to Pay As You Go first. Last resort: start on the Google Cloud e2-micro fallback. |
-| Oracle reclaims or closes the server | Low with Pay As You Go | Rebuild from the bootstrap script and last night's B2 backup, on Oracle, Google Cloud or Hetzner, in about an hour |
-| Free tiers change again | Medium over years | The $1 budget alert warns first, and the design is provider-neutral (any Ubuntu VM) |
-| A release breaks production | Low | CI must pass first, and an unhealthy release rolls back by itself |
-| Disk fills with logs or backups | Low | Log rotation, backup retention, and the 80% disk alert |
-| The bot token leaks | Low | Stored only on the server; the runbook rotates it in minutes |
-| Discord rate-limits a burst of activity | Low at this size | The bot already backs off and retries. Same as on your PC. |
+| No free A1 capacity in the home region | Medium | Retry at different hours and in each availability domain; start with 1 core and resize later. If it fails for days, decide together (decision 7). |
+| Oracle reclaims the VM as idle | Low with the 4 GB sizing | Memory chart checked after a week; resize if needed. Rebuild from the bootstrap script and last night's backup in about an hour. |
+| Oracle closes the account | Low | Backups are at Backblaze, and the rebuild script runs on any Ubuntu server |
+| A release breaks production | Low | Tests first, health-gated deploy, automatic rollback, and a backup before every migration |
+| A migration can't be undone by a rollback | Low | Expand/contract rule for migrations; restore the pre-deploy backup as a last resort (runbook) |
+| Someone pushes straight to `release` | Low (only you have access) | Tests still gate the deploy. GitHub Pro ($4 a month) would allow enforcement, but that breaks the $0 rule; not recommended. |
+| The CI key leaks | Low | It can only deploy commits already on `release`. Rotate it with the runbook. |
+| The SSH port is probed from the internet | Certain, harmless | Keys only, fail2ban, no passwords |
+| The bot token leaks | Low | Only on the server; the runbook rotates it in minutes |
+| A free plan changes its terms | Medium over years | The design runs on any Ubuntu VM. The runbook includes a move to another provider. |
 
-## 13. Decisions for your review
+## 14. Decisions for your review
 
 | # | Decision | My default | Alternatives |
 |---|---|---|---|
-| 1 | **When this milestone runs** | After M6, as you asked | **Straight after M5**, because the original plan pilots the bot on the client's server after M5, and a pilot needs hosting |
-| 2 | Provider | Oracle Always Free, upgraded to Pay As You Go | Google Cloud e2-micro (free but tight), or Hetzner (about €6 a month, simplest) |
-| 3 | Home region | The Oracle region closest to the client's members that has free ARM capacity on the day. Discord's gateway is reachable worldwide, so latency isn't critical. | A region the client names |
-| 4 | Who owns the accounts | The client, with us added as users | Ours, transferred later (harder) |
-| 5 | A staging copy on the same server | No: keep testing locally with the test bot | Run the test bot on the same VM too (free, about 1 GB more memory), so the client can try new features before production |
-| 6 | Deploy trigger | A manual Deploy button | Automatic on every merge to `main` |
-| 7 | Numbering | This becomes M7, and later milestones move up one | Keep the old numbers and call this "M6b" |
+| 1 | **Numbering** | Keep M5 (notifications) and M6 (friends) as the client knows them. Call this the **Cloud release**, done between M4 and M5. The files keep the M7 name. Later milestones keep the numbers from the earlier renumbering. | Renumber: this becomes M5, and everything after moves up one |
+| 2 | **Provider** | Oracle Always Free, never upgraded | Hetzner at about €6 a month (paid, simplest); Google Cloud e2-micro (can charge) |
+| 3 | **Home region** (permanent) | The region nearest to where most of the client's members play. Tell me their country or continent. | One you name |
+| 4 | **Who owns the production Discord application** | You, now; transfer it to the client's Discord team later in the Developer Portal | The client creates it now and adds you to their team |
+| 5 | **A staging copy of the bot on the same VM** | No. Test locally as today. | Yes: the test bot also runs in the cloud from `main` (about 1 GB more memory, still free) |
+| 6 | **How `release` is protected** | Tests gate every deploy, plus a "PR only" convention | GitHub Pro to enforce it ($4 a month, so not $0); or make the repo public (not advised, it's the client's code) |
+| 7 | **If Oracle has no capacity for days** | Keep retrying; the bot runs from your PC until then | Hetzner (paid) as a temporary host; the scripts work there unchanged |
+| 8 | **Releases' names** | Beta 1 is the first release; tags `deploy-<run>` | Version numbers (`v0.5.0-beta.1`) in `package.json` and tags |
 
-## 14. Sources
+## 15. Order of work
 
-- [Oracle Cloud: Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm): the A1 allowance of 1,500 OCPU hours and 9,000 GB hours a month, 200 GB of storage, 10 TB of outbound traffic, the idle reclamation rule, and the capacity note
-- Third-party reports of Oracle's 2026 reduction from 4 cores and 24 GB: [cloudpicked.com](https://cloudpicked.com/oracle-cloud-free-tier-guide-en.html), [mrplanb.com](https://www.mrplanb.com/datacenter/free-vps-tiers), [unixgaming.org](https://unixgaming.org/oracle-cloud-free-tier-vs-aws-gcp-game-servers-2026/)
-- [Google Cloud: free features](https://docs.cloud.google.com/free/docs/free-cloud-features): e2-micro, regions, disk and egress
-- [AWS: Free Tier credits and the 6-month free plan](https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan)
-- [Render: Discord bot hosting](https://render.com/hosting/discord-bots) and [free tier comparison](https://render.com/articles/platforms-with-a-real-free-tier-for-developers-in-2026)
-- [Hetzner Cloud](https://www.hetzner.com/cloud/): shared plans from €5.49 a month, excluding VAT
-- [Backblaze B2 pricing](https://www.backblaze.com/cloud-storage/pricing): first 10 GB free
-- This project's `Dockerfile`, `docker-compose.yml` and CI workflow
+1. You review this plan and answer the decisions. Then you create the Oracle account (it can take a day) and the Discord app, while I build Parts C and D on our machine.
+2. VM created (you), then bootstrap (me), then backups and monitoring (me, with your account steps 4–6).
+3. The release branch, the first automatic deploy, and the live checks with you.
+
+## 16. Sources (opened 2026-11-30)
+
+- [Oracle Cloud: Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm). Covers:
+  - the A1 allowance (1,500 core-hours and 9,000 GB-hours a month);
+  - 200 GB of disk, 10 TB of outbound traffic and 20 GB of Object Storage;
+  - the home-region rule and the idle-reclamation rule (CPU, network, and memory for A1);
+  - "Out of host capacity", and that Oracle doesn't charge for Always Free resources.
+- Oracle's free tier FAQ and sign-up pages refused automated reading (HTTP 403). The card-check details above are therefore unconfirmed and will be read on the page itself at sign-up.
+- [GitHub: managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments): environments for private repositories need Pro or Team.
+- GitHub's API response for this repository's branch protection: "Upgrade to GitHub Pro or make this repository public to enable this feature."
+- [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions): $12 included on Free, and usage is blocked when it runs out without a payment method. Self-hosted runners don't use it.
+- [GitHub: secure use](https://docs.github.com/en/actions/reference/security/secure-use) and the [self-hosted runner reference](https://docs.github.com/en/actions/reference/runners/self-hosted-runners): the risks of self-hosted runners, and ARM64 listed as preview.
+- [Backblaze B2 pricing](https://www.backblaze.com/cloud-storage/pricing) (first 10 GB free) and the [sign-up page](https://www.backblaze.com/sign-up/cloud-storage) ("No credit card required").
+- [Healthchecks.io pricing](https://healthchecks.io/pricing/) (the free plan monitors 20 jobs) and its [FAQ](https://healthchecks.io/faq/).
+- This project's `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `src/health.ts` and `src/scripts/deploy-commands.ts`.
