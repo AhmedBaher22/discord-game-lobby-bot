@@ -238,12 +238,18 @@ It takes about 5–10 minutes on the small server, then prints a summary.
 ### 5.2 Let the server read the repository
 
 ```powershell
-ssh -i $HOME\.ssh\lobby_bot_admin ubuntu@<IP> "sudo cat /home/deploy/.ssh/github_deploy.pub" > $env:TEMP\server_key.pub
+ssh -i $HOME\.ssh\lobby_bot_admin ubuntu@<IP> "sudo install -m 644 /home/deploy/.ssh/github_deploy.pub /tmp/server_key.pub"
 ```
 
 ```powershell
-gh repo deploy-key add $env:TEMP\server_key.pub --title "lobby-bot server (google)"
+scp -i $HOME\.ssh\lobby_bot_admin ubuntu@<IP>:/tmp/server_key.pub "$env:TEMP\server_key.pub"
 ```
+
+```powershell
+gh repo deploy-key add "$env:TEMP\server_key.pub" --title "lobby-bot server (google)"
+```
+
+The key is copied as a file rather than with `>`, because PowerShell's `>` can change a file's encoding and GitHub would reject the key.
 
 The key is read-only, which is the default.
 
@@ -254,8 +260,14 @@ gh secret set DEPLOY_HOST --body "<IP>"
 ```
 
 ```powershell
-ssh-keyscan -t ed25519 <IP> | gh secret set DEPLOY_KNOWN_HOSTS
+$kh = ssh-keyscan -t ed25519 <IP> 2>$null; $kh
 ```
+
+```powershell
+gh secret set DEPLOY_KNOWN_HOSTS --body "$kh"
+```
+
+The first command must print one line starting with the IP and `ssh-ed25519`.
 
 `DEPLOY_SSH_KEY` is already set. After this step, delete the CI private key from your PC: it only lives in GitHub now.
 
@@ -362,7 +374,7 @@ Put a reminder in your calendar for day 80 now.
 ## 9. Switching between options later
 
 The server setup is the same everywhere, so moving between Google and Oracle (in either direction) is
-the "Rebuilding the server, or moving to another provider" procedure in the [runbook](../runbook.md):
+written out command by command in **[switching.md](switching.md)**. In short:
 
 1. Create the new server (this guide's section 3, or the Oracle guide's section 4).
 2. Bootstrap it, add its deploy key, copy `app.env` and `ops.env` from the old server.

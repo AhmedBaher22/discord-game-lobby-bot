@@ -28,6 +28,8 @@ AWS was also checked. Since July 2025, new accounts get $100–200 of credit for
 need a paid plan: about $7 a month on Lightsail (1 GB, IPv4 included) or about $10–11 on EC2. That is
 dearer than Google, so AWS isn't one of the options.
 
+Moving the live bot from one to the other is written out in [hosting/switching.md](../hosting/switching.md), with exact commands and a way back.
+
 Everything below describes the Oracle design. The server scripts, release flow, backups and monitoring
 are identical for Google; only the VM creation and the cost rules differ, as the two guides explain.
 

@@ -2,9 +2,9 @@
 
 **Status: built and tested locally; go-live waits for a server.** Everything that can run without the owner's accounts has been built and tested. Two hosts are prepared: [Oracle in the client's account](../hosting/oracle-client-account.md) and [Google Cloud](../hosting/google-cloud.md). The live steps (section 3) follow once one of them exists.
 
-## 1. Automated checks (2026-11-30)
+## 1. Automated checks (2026-11-30, re-run 2026-12-01)
 
-`deploy/test/server-test.sh` creates a fresh Ubuntu 24.04 server in a container. The server has systemd and its own Docker Engine, and the test reaches it over real SSH. It then runs the real scripts against it with the real test bot. Final run: commit `0a3016b`, all 22 checks passed in 553 seconds.
+`deploy/test/server-test.sh` creates a fresh Ubuntu 24.04 server in a container. The server has systemd and its own Docker Engine, and the test reaches it over real SSH. It then runs the real scripts against it with the real test bot. First full run: commit `0a3016b`, all 22 checks passed in 553 seconds. Latest run: commit `7b5edfc`, with the 1 GB memory caps and the new server-move check (19), **all 23 checks passed in 461 seconds**.
 
 | # | Check | Result |
 |---|---|---|
@@ -26,10 +26,11 @@
 | 16 | Backups are encrypted with age | Passed |
 | 17 | Restore drill: every table matches | Passed (16 tables) |
 | 18 | Restore replaces the live database, and the bot comes back healthy | Passed |
-| 19 | A stopped bot is reported as a failure | Passed |
-| 20 | Server reboot: Docker and the bot come back by themselves | Passed |
-| 21 | Lint: `shellcheck` on every script, `actionlint` on the workflows, Prettier | Clean |
-| 22 | CI on GitHub with the reusable workflow | Passed (run on `0a3016b`) |
+| 19 | Moving servers: stop the bot, back up (`switch`), delete the local copy, fetch the newest off-site copy (`fetch-backup.sh`), restore it onto the running bot, compare every table's row count (`db-counts.sh`) | Passed (15 tables, 354 rows, identical) |
+| 20 | A stopped bot is reported as a failure | Passed |
+| 21 | Server reboot: Docker and the bot come back by themselves | Passed |
+| 22 | Lint: `shellcheck` on every script, `actionlint` on the workflows, Prettier | Clean |
+| 23 | CI on GitHub with the reusable workflow | Passed (see section 4 for one timing flake, fixed) |
 
 ## 2. Memory, measured
 
@@ -76,4 +77,6 @@ With the three 5,500-member communities, the bot is estimated at 300 to 450 MB. 
 | Pushes to `release` would run CI twice (CI and Release) | CI ignores `release`; Release calls the same CI as a reusable workflow |
 | Memory far below the plan's estimate | VM sized at 2 GB, not 4 (section 2) |
 | Oracle refused the owner's sign-up | Two hosts prepared: Oracle in the client's account, and Google Cloud. Container caps fit 1 GB; the deploy job allows 45 minutes for slow builds. |
+| `backup.sh` failed when started with `sudo -u deploy` from the admin's home folder (`find` could not return to a folder the deploy user can't read). The runbook's manual backup command would have failed. | Found by the new move check. Backup and restore scripts now run from `/` (`54c87c7`). |
+| CI failed once on a timing check: catalog search took 63 ms against a 50 ms budget on GitHub's shared runner (`269bc97`, docs only) | The release pipeline runs these tests before every deploy, so a flaky timing could block a release. CI now allows 2.5x the budget; the strict budget stays on a developer PC. |
 | Google's default network has MTU 1460, below Docker's 1500 | The guide creates a network with MTU 1500, and the bootstrap warns about a smaller MTU |

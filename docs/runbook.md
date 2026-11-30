@@ -139,17 +139,15 @@ Paste the private key when asked; the input is hidden. The drill restores into a
 sudo -u deploy /opt/lobby-bot/current/deploy/restore.sh replace /var/backups/lobby-bot/<file>.dump.age -
 ```
 
-This stops the bot and restores into a new database. It then swaps the restored copy in, keeping the old one as `lobby_before_<time>`, and starts the bot again.
+This stops the bot and restores into a new database. It then swaps the restored copy in, keeping the old one as `lobby_before_<time>`, and starts the bot again. If the bot was already stopped, it stays stopped; start it with `sudo docker start lobby-app-1`.
 
-**A backup that is only in B2:**
+**A backup that is only in B2:** download the newest one, optionally from one folder (`nightly`, `pre-deploy`, `switch` or `manual`). The last line printed is the local path to pass to `restore.sh`:
 
 ```bash
-sudo -u deploy bash -c 'set -a; . /etc/lobby-bot/ops.env
-  RCLONE_CONFIG_B2_TYPE=b2 RCLONE_CONFIG_B2_ACCOUNT=$B2_KEY_ID RCLONE_CONFIG_B2_KEY=$B2_APPLICATION_KEY \
-  rclone lsl b2:$B2_BUCKET'
+sudo -u deploy /opt/lobby-bot/current/deploy/fetch-backup.sh nightly
 ```
 
-Then fetch a file the same way with `rclone copy b2:$B2_BUCKET/nightly/<file> /var/backups/lobby-bot/`.
+**Row counts of every table**, to compare two servers: `sudo /opt/lobby-bot/current/deploy/db-counts.sh`.
 
 ## Monitoring and alerts
 
@@ -188,6 +186,8 @@ If it ever sits under 25%, the instance is bigger than the load: check `free -m`
   It is safe to run again.
 
 ### Rebuilding the server, or moving to another provider
+
+Moving between the two prepared hosts (Oracle and Google Cloud) is written out command by command, with a way back, in [hosting/switching.md](hosting/switching.md). The outline below applies to any provider.
 
 Nothing in the setup is specific to Oracle except the steps to create the VM. Any Ubuntu 22.04 or 24.04 server works: ARM or x86, Oracle, AWS EC2, Google Compute Engine, Hetzner, a home server. About an hour:
 
