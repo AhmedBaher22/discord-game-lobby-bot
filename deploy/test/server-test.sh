@@ -137,7 +137,7 @@ put ops HC_PING_BACKUP http://127.0.0.1:8099/backup
 put ops HC_PING_SYSTEM http://127.0.0.1:8099/system
 put app DISCORD_TOKEN "$token"
 put app DISCORD_APP_ID "$app_id"
-perms="$(admin 'stat -c "%U:%G %a" /etc/lobby-bot/app.env /etc/lobby-bot/ops.env' | sort -u)"
+perms="$(admin 'sudo stat -c "%U:%G %a" /etc/lobby-bot/app.env /etc/lobby-bot/ops.env' | sort -u)"
 [[ "$perms" == 'root:deploy 640' ]] || die "config files have permissions $perms"
 admin 'sudo grep -q "^DISCORD_TOKEN=.\{20,\}" /etc/lobby-bot/app.env' || die "token not stored"
 admin 'sudo grep -Eq "^POSTGRES_PASSWORD=[0-9a-f]{32}$" /etc/lobby-bot/app.env' || die "no random database password"
