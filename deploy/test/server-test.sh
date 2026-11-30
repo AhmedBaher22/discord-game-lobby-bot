@@ -241,6 +241,9 @@ admin 'sudo -u deploy /opt/lobby-bot/current/deploy/backup.sh switch' >"$work/s1
   die "the switch backup failed"
 }
 admin 'sudo rm -f /var/backups/lobby-bot/lobby-switch-*'
+# On the new server the freshly deployed bot is running when the restore happens.
+admin 'sudo docker start lobby-app-1 >/dev/null'
+wait_status 120 "$sha" || die "bot did not start again before the restore: $(ci status)"
 newest="$(admin 'sudo -u deploy /opt/lobby-bot/current/deploy/fetch-backup.sh' 2>/dev/null | tail -n 1)"
 fetched="$(admin 'sudo -u deploy /opt/lobby-bot/current/deploy/fetch-backup.sh switch' 2>"$work/s2.log" | tail -n 1)"
 [[ "$fetched" == /var/backups/lobby-bot/lobby-switch-*.dump.age ]] ||

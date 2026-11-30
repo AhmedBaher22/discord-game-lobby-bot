@@ -6,8 +6,13 @@ import { searchGames } from '../../src/domain/catalog/search.js';
 import { createTestDatabase, type TestDatabase } from './helpers.js';
 
 const CATALOG_SIZE = 150_000;
-const BUDGET_MS = 50;
-const TYPO_BUDGET_MS = 150;
+// GitHub's shared runners measure about 2.5x slower than a developer PC and vary run to run, so CI
+// gets proportionally more room. A real regression (a full table scan) costs hundreds of ms, far
+// beyond either budget. The release pipeline runs these tests before every deploy, so a flaky
+// timing would block releases.
+const SLOWDOWN = process.env.CI ? 2.5 : 1;
+const BUDGET_MS = 50 * SLOWDOWN;
+const TYPO_BUDGET_MS = 150 * SLOWDOWN;
 
 let database: TestDatabase;
 beforeAll(async () => {
