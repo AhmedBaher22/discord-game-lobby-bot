@@ -27,13 +27,14 @@ services:
       POSTGRES_USER: lobby
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in app.env}
       POSTGRES_DB: lobby
-    # Sized for a 2 GB server shared with the app and Redis.
+    # Sized to fit a 1 GB server (Google e2-micro) as well as a 2 GB one (Oracle A1), shared with
+    # the app and Redis. Measured use with the bot connected: Postgres ~50 MB, Redis ~10 MB, bot ~130 MB.
     command:
       - postgres
       - -c
       - shared_buffers=128MB
       - -c
-      - effective_cache_size=512MB
+      - effective_cache_size=256MB
       - -c
       - work_mem=8MB
       - -c
@@ -41,7 +42,7 @@ services:
       - -c
       - max_connections=50
     shm_size: 128m
-    mem_limit: 1g
+    mem_limit: 512m
     volumes:
       # Postgres 18 images keep data in a versioned folder under this path.
       - postgres-data:/var/lib/postgresql
@@ -64,7 +65,7 @@ services:
       - 'yes'
       - --appendfsync
       - everysec
-    mem_limit: 256m
+    mem_limit: 128m
     volumes:
       - redis-data:/data
     healthcheck:
@@ -82,7 +83,7 @@ services:
       REDIS_URL: redis://redis:6379
       NODE_ENV: production
       PROCESS_ROLE: all
-    mem_limit: 1536m
+    mem_limit: 768m
     # The bot leaves Discord cleanly on SIGTERM; give it time before a forced stop.
     stop_grace_period: 30s
     depends_on:

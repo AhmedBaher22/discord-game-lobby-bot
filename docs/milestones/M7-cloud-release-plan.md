@@ -2,14 +2,34 @@
 
 | | |
 |---|---|
-| **Status** | Plan, waiting for your review. No code yet. |
+| **Status** | Approved and built; all 22 automated server checks passed. Go-live waits on a server: Option A or B below. |
 | **When** | **Now, before Milestone 5 (notifications) and Milestone 6 (friends).** It was first planned as M7, after M6, so the branch and this file keep the M7 name. Section 14 covers numbering. |
 | **Branch** | `milestone/m7-cloud-release`, from `main`, pushed to GitHub |
 | **Budget** | 16 hours (was 14: automatic release deploys add 2) |
-| **Running cost** | **$0, with no route for a charge to reach your card.** Every service is used on a free plan that cannot bill: Oracle stays an Always Free account and is never upgraded. |
+| **Running cost** | **Option A (Oracle, client's account): $0.** **Option B (Google Cloud, your account): about $3.65 a month** for the IPv4 address. Everything else is on free plans. See "Update" below. |
 | **Result** | Beta 1 runs in the cloud 24/7. Merging `main` into the `release` branch tests the code and, if every test passes, updates the live bot automatically. If the new version isn't healthy, the previous one comes back by itself. |
 
 Facts were checked on 2026-11-30 against the pages in section 16. Free plans change, so the numbers are checked again on setup day.
+
+## Update (2026-11-30): two hosting options
+
+Oracle refused the owner's own sign-up (a generic fraud-check error after the card was verified). The
+owner's decision is to prepare two options in parallel, each with a complete step-by-step guide:
+
+| | Option A: [Oracle, in the client's account](../hosting/oracle-client-account.md) | Option B: [Google Cloud, your account](../hosting/google-cloud.md) |
+|---|---|---|
+| Who signs up | The client. They then give the developer an admin user limited to one compartment. | You |
+| Server | Ampere A1, 2 cores, 2 GB, 2 GB swap, Ashburn | e2-micro, 2 shared vCPUs, 1 GB, 2 GB swap, `us-east1` |
+| Monthly cost | $0 (never upgraded) | About $3.65 for the IPv4 address ($0.005/hour, 1 free hour a month), plus local tax. The first 90 days come from the $300 credit. |
+| Why the cost | Nothing is paid | Google bills every in-use public IPv4 address. An IPv6-only server would be free, but Discord, GitHub and Backblaze have no IPv6 addresses, so the bot needs IPv4. The VM, the 30 GB standard disk and up to 200 GB of Standard-tier outbound traffic are free. |
+| Code | Unchanged | Same code. The containers' memory caps now fit a 1 GB server (Postgres 512 MB, Redis 128 MB, bot 768 MB; measured use about 190 MB together). The image build peaks at about 770 MB, measured in a 1 GB container, and swap absorbs it on the server. The deploy job may take up to 45 minutes. |
+
+AWS was also checked. Since July 2025, new accounts get $100–200 of credit for at most 6 months, then
+need a paid plan: about $7 a month on Lightsail (1 GB, IPv4 included) or about $10–11 on EC2. That is
+dearer than Google, so AWS isn't one of the options.
+
+Everything below describes the Oracle design. The server scripts, release flow, backups and monitoring
+are identical for Google; only the VM creation and the cost rules differ, as the two guides explain.
 
 ## 1. What this milestone delivers
 
@@ -31,7 +51,7 @@ Facts were checked on 2026-11-30 against the pages in section 16. Free plans cha
 | Need | Why | Effect on the choice |
 |---|---|---|
 | **Always on** | A Discord bot keeps one long-lived connection to Discord's gateway. It can't sleep or run as "serverless" functions. | Rules out free tiers that sleep when idle |
-| **Under 1 GB of memory** | Measured on 2026-11-30 (Part C): bot 132 MB, Postgres 48 MB, Redis 7 MB on the test server. With three 5,500-member communities the bot grows to an estimated 300–450 MB; the operating system, Docker and Oracle's agent add about 400 MB. | 1 GB machines are too tight; 2 GB fits |
+| **Under 1 GB of memory** | Measured on 2026-11-30 (Part C): bot 132 MB, Postgres 48 MB, Redis 7 MB on the test server. With three 5,500-member communities the bot grows to an estimated 300–450 MB; the operating system, Docker and Oracle's agent add about 400 MB. | 2 GB is comfortable; 1 GB works with 2 GB of swap (the Google option) |
 | **No inbound traffic** | The bot connects out to Discord. Nothing connects in except our SSH. | No domain, no certificate, no web ports |
 | **A real disk** | Postgres holds the truth; Redis holds job timers | A VM with a persistent disk, not a throwaway container |
 | **Off-site backups** | A free account can be closed or reclaimed | Backups go to a different company |
@@ -41,7 +61,7 @@ Facts were checked on 2026-11-30 against the pages in section 16. Free plans cha
 | Option | Can it charge your card? | What you get | Verdict |
 |---|---|---|---|
 | **Oracle Always Free (never upgraded)** | **No.** Without an upgrade the account has no way to bill. During the first 30 days a $300 trial credit covers anything that isn't free, and the card isn't charged. | Up to 2 ARM cores and 12 GB of memory (Ampere A1), 200 GB of disk, 10 TB of outbound traffic a month | **Chosen** |
-| Google Cloud e2-micro | **Yes**, if a free limit is passed, such as 1 GB of outbound traffic a month. A budget alert only warns; it doesn't stop billing. | 1 GB memory, a quarter of a core | Breaks your no-charge rule; emergency fallback only |
+| Google Cloud e2-micro | **Yes**: the public IPv4 address costs about $3.65 a month. Traffic is free up to 200 GB a month on the Standard tier. A budget alert only warns; it doesn't stop billing. | 1 GB memory, 2 shared vCPUs | **Option B** (see "Update" above) |
 | AWS free plan | After 6 months or $200 of credits | Small VMs | Not free in the long run |
 | Render, Railway, Fly.io | Paid for an always-on worker | Trial credit, or sleeping free tiers | Not free |
 | Hetzner | €5.49 or more a month | A small VM | Paid fallback only |
@@ -376,12 +396,12 @@ Some steps are yours alone: they need your identity, your card, or a secret only
 | # | Decision | My default | Alternatives |
 |---|---|---|---|
 | 1 | **Numbering** | Keep M5 (notifications) and M6 (friends) as the client knows them. Call this the **Cloud release**, done between M4 and M5. The files keep the M7 name. Later milestones keep the numbers from the earlier renumbering. | Renumber: this becomes M5, and everything after moves up one |
-| 2 | **Provider** | Oracle Always Free, never upgraded | Hetzner at about €6 a month (paid, simplest); Google Cloud e2-micro (can charge) |
+| 2 | **Provider** | **Decided:** two options prepared in parallel. A, Oracle Always Free in the client's account; B, Google Cloud e2-micro in yours (about $3.65 a month). | Hetzner at about €6 a month (paid, simplest) |
 | 3 | **Home region** (permanent) | The region nearest to where most of the client's members play. Tell me their country or continent. | One you name |
 | 4 | **Who owns the production Discord application** | You, now; transfer it to the client's Discord team later in the Developer Portal | The client creates it now and adds you to their team |
 | 5 | **A staging copy of the bot on the same VM** | No. Test locally as today. | Yes: the test bot also runs in the cloud from `main` (about 1 GB more memory, still free) |
 | 6 | **How `release` is protected** | Tests gate every deploy, plus a "PR only" convention | GitHub Pro to enforce it ($4 a month, so not $0); or make the repo public (not advised, it's the client's code) |
-| 7 | **If Oracle has no capacity for days** | Keep retrying; the bot runs from your PC until then | Hetzner (paid) as a temporary host; the scripts work there unchanged |
+| 7 | **If Oracle has no capacity for days** | Keep retrying; the bot runs from your PC until then | Option B, Google Cloud; the scripts work there unchanged |
 | 8 | **Releases' names** | Beta 1 is the first release; tags `deploy-<run>` | Version numbers (`v0.5.0-beta.1`) in `package.json` and tags |
 
 ## 15. Order of work
@@ -398,6 +418,12 @@ Some steps are yours alone: they need your identity, your card, or a secret only
   - the home-region rule and the idle-reclamation rule (CPU, network, and memory for A1);
   - "Out of host capacity", and that Oracle doesn't charge for Always Free resources.
 - Oracle's free tier FAQ and sign-up pages refused automated reading (HTTP 403). The card-check details above are therefore unconfirmed and will be read on the page itself at sign-up.
+- [Google Cloud free features](https://docs.cloud.google.com/free/docs/free-cloud-features): one e2-micro a month in `us-west1`, `us-central1` or `us-east1`; 30 GB-months of standard persistent disk.
+- [Google Cloud network pricing](https://cloud.google.com/vpc/network-pricing#ipaddress): in-use IPv4 on a standard VM is $0.005 an hour; the free tier is 1 hour a month; IPv6 on VMs is free.
+- [Google Cloud: 200 GB free Standard Tier traffic](https://cloud.google.com/blog/products/networking/standard-tier-network-now-includes-200-gb-data-transfer-per-month), every month in each region.
+- [Google Cloud free trial](https://docs.cloud.google.com/free): 90 days and $300; resources stop at the end unless the account is upgraded; the free tier continues after upgrading.
+- [AWS Free Tier changes (July 2025)](https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan/) and [Lightsail pricing](https://aws.amazon.com/lightsail/pricing).
+- DNS checked 2026-11-30: `gateway.discord.gg`, `discord.com`, `github.com` and `api.backblazeb2.com` have no IPv6 (AAAA) addresses.
 - [GitHub: managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments): environments for private repositories need Pro or Team.
 - GitHub's API response for this repository's branch protection: "Upgrade to GitHub Pro or make this repository public to enable this feature."
 - [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions): $12 included on Free, and usage is blocked when it runs out without a payment method. Self-hosted runners don't use it.

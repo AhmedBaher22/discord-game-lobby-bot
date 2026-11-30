@@ -84,6 +84,15 @@ if [[ "$(cat /etc/docker/daemon.json 2>/dev/null)" != "$daemon_json" ]]; then
 fi
 systemctl enable --now docker >/dev/null 2>&1
 note "$(docker --version), $(docker compose version --short)"
+# Docker's networks use MTU 1500. A smaller host MTU (Google Cloud's default network uses 1460)
+# can stall some TLS connections from containers, so the docs create the network with MTU 1500.
+iface="$(ip route show default 2>/dev/null | awk '{print $5; exit}')"
+mtu="$(cat "/sys/class/net/${iface:-none}/mtu" 2>/dev/null || echo 1500)"
+if ((mtu < 1500)); then
+  note "WARN network MTU is $mtu on $iface; recreate the VM on a network with MTU 1500 (docs/hosting)"
+else
+  note "network MTU $mtu"
+fi
 
 log "Clock and swap"
 if [[ ! "$(timedatectl show -p Timezone --value 2>/dev/null)" =~ ^(Etc/)?UTC$ ]]; then
@@ -253,11 +262,13 @@ for timer in lobby-backup lobby-healthping lobby-syscheck; do
 done
 note "$(systemctl list-timers 'lobby-*' --no-legend 2>/dev/null | wc -l) timers active"
 
-log "Provider monitoring agent"
+log "Provider agent"
 if systemctl list-units --all 2>/dev/null | grep -q oracle-cloud-agent; then
   note "Oracle Cloud Agent: $(systemctl is-active snap.oracle-cloud-agent.oracle-cloud-agent.service 2>/dev/null || echo unknown) (reports the memory figure Oracle's idle rule uses)"
+elif systemctl list-units --all 2>/dev/null | grep -q google-guest-agent; then
+  note "Google guest agent: $(systemctl is-active google-guest-agent 2>/dev/null || echo unknown)"
 else
-  note "no Oracle Cloud Agent (fine on other providers)"
+  note "no provider agent found (fine)"
 fi
 
 log "Summary"

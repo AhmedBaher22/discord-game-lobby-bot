@@ -177,7 +177,7 @@ This builds the image, runs migrations and starts the bot with `/healthz` on por
 
 ## Production and releases
 
-The live bot runs 24/7 on a free cloud server (Oracle Cloud Always Free, Ubuntu, Docker Compose). Releases are continuous:
+The live bot runs 24/7 on a cloud server (Ubuntu, Docker Compose): Oracle Cloud Always Free in the client's account, or Google Cloud's e2-micro. The guides are in [docs/hosting](docs/hosting). Releases are continuous:
 
 - Work merges into `main` through pull requests, and CI runs on every push.
 - **Merging `main` into the `release` branch deploys it.** The Release workflow runs every check on that exact commit; only if all pass, the server builds it, backs up the database, migrates, restarts and waits for `/healthz`.

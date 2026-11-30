@@ -53,7 +53,7 @@ jobs:
     name: Deploy to production
     needs: [target, test]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45 # a first build on a small shared-core server (Google e2-micro) can take a while
     permissions:
       contents: write # to tag the deployed commit
     env:

@@ -7,7 +7,7 @@ How the live bot runs, and what to do when something happens. The design is in
 
 | What | Where |
 |---|---|
-| Server | Oracle Cloud Always Free, Ampere A1 (2 cores, 2 GB, 2 GB swap), Ubuntu 24.04, home region in the US |
+| Server | Ubuntu 24.04 with 2 GB swap, on one of two hosts: [Oracle Always Free](hosting/oracle-client-account.md) in the client's account (Ampere A1, 2 cores, 2 GB, Ashburn) or [Google Cloud](hosting/google-cloud.md) (e2-micro, 1 GB, `us-east1`) |
 | Admin login | `ssh -i ~/.ssh/lobby_bot_admin ubuntu@<server IP>` |
 | Bot, worker, Postgres, Redis | Docker Compose project `lobby` (containers `lobby-app-1`, `lobby-postgres-1`, `lobby-redis-1`) |
 | Releases | `/opt/lobby-bot/releases/<commit>`, with `/opt/lobby-bot/current` pointing at the live one |
@@ -15,7 +15,7 @@ How the live bot runs, and what to do when something happens. The design is in
 | Deploy logs | `/opt/lobby-bot/logs/` on the server, and each run in GitHub's Actions tab |
 | Backups | `/var/backups/lobby-bot/` (7 days) and the Backblaze B2 bucket (30 days), encrypted with age |
 | Monitoring | Healthchecks.io: health every 5 min, nightly backup, daily disk and memory check |
-| Cost | $0. The Oracle account is never upgraded. Don't press **Upgrade** in the Oracle console. |
+| Cost | Oracle: $0, as long as the account is never upgraded (don't press **Upgrade**). Google: about $3.65 a month for the IPv4 address; everything else stays in the free tier. |
 
 Commands below that start with `sudo` run on the server after the admin login.
 
@@ -163,7 +163,7 @@ Each failure email from Healthchecks includes the message the server sent.
 
 ## The server
 
-### Oracle's idle rule
+### Oracle's idle rule (Oracle only)
 
 Oracle may reclaim an Always Free VM if, for 7 days, its CPU (95th percentile), network **and** memory use all stay below 20%. The VM has 2 GB so the bot's real memory use (measured at under 1 GB including the system) stays well above that.
 
@@ -192,7 +192,8 @@ If it ever sits under 25%, the instance is bigger than the load: check `free -m`
 Nothing in the setup is specific to Oracle except the steps to create the VM. Any Ubuntu 22.04 or 24.04 server works: ARM or x86, Oracle, AWS EC2, Google Compute Engine, Hetzner, a home server. About an hour:
 
 1. **Create the VM.**
-   - Ubuntu 24.04, at least 2 GB of memory, 30 GB or more of disk, and a public IP.
+   - Ubuntu 24.04, at least 1 GB of memory (the bootstrap adds 2 GB of swap), 30 GB or more of disk, and a public IPv4 address. The network's MTU should be 1500; the bootstrap warns if it isn't.
+   - Step-by-step guides for the two prepared hosts: [Oracle](hosting/oracle-client-account.md) and [Google Cloud](hosting/google-cloud.md).
    - Inbound firewall: TCP 22 only. On AWS that's a security group; on Google Cloud a VPC firewall rule; on Oracle a security list.
    - Your admin public key `~/.ssh/lobby_bot_admin.pub`.
    - The admin user is `ubuntu` on Oracle and AWS. On Google Cloud it's the username in the key comment.
@@ -243,3 +244,7 @@ The bot keeps its Discord identity because the token and app ID are the same, so
 | Unhealthy with `discord: false` in `/healthz` | Bad or reset token, or the intents are off in the Developer Portal | Check the token and the two privileged intents |
 | Oracle: "Out of host capacity" when creating the VM | No free ARM capacity right now | Try another availability domain, try again in a few hours, or use 1 core and 2 GB |
 | An email saying the instance is idle | The idle rule | See "Oracle's idle rule" above |
+| Google: "ZONE_RESOURCE_POOL_EXHAUSTED" when creating the VM | No e2-micro capacity in that zone right now | Try the other zones of the region, or another free region ([guide](hosting/google-cloud.md#3-create-the-server-cloud-shell)) |
+| Google: the server stopped by itself around day 90 | The free trial ended without an upgrade | **Billing**, **Upgrade**, then start the VM ([guide](hosting/google-cloud.md#8-before-day-90-keep-the-server-running-after-the-trial)) |
+| Google: a budget email at 90% or 100% | Something besides the IP address is being billed | **Billing**, **Reports**, group by SKU, and delete what shouldn't be there |
+| Bootstrap warns "network MTU is 1460" | Google's default network | Recreate the VM on a network with MTU 1500 (the guide's commands do this) |

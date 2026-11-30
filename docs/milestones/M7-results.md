@@ -1,6 +1,6 @@
 # Cloud Release: Results
 
-**Status: built and tested locally; go-live waits for the Oracle server.** Everything that can run without the owner's accounts has been built and tested. The live steps (section 3) follow once the Oracle VM exists.
+**Status: built and tested locally; go-live waits for a server.** Everything that can run without the owner's accounts has been built and tested. Two hosts are prepared: [Oracle in the client's account](../hosting/oracle-client-account.md) and [Google Cloud](../hosting/google-cloud.md). The live steps (section 3) follow once one of them exists.
 
 ## 1. Automated checks (2026-11-30)
 
@@ -41,23 +41,29 @@ Measured on the test server with the test bot connected:
 | Postgres | 48 MB |
 | Redis | 7 MB |
 
-The plan had assumed 1.5 GB. The real figure is far lower, so the VM is sized at **2 cores and 2 GB**, with 2 GB of swap for image builds, instead of 4 GB.
+The plan had assumed 1.5 GB. The real figure is far lower, so the Oracle VM is sized at **2 cores and 2 GB**, with 2 GB of swap for image builds, instead of 4 GB.
 
-With the three 5,500-member communities, the bot is estimated at 300 to 450 MB. Adding the operating system, Docker and Oracle's agent puts the server at roughly 35–50% memory use, above Oracle's 20% idle line. This is checked on Oracle's own chart a week after go-live.
+**For the 1 GB Google e2-micro** (measured 2026-11-30):
+
+- The container memory caps are Postgres 512 MB, Redis 128 MB and bot 768 MB.
+- The image build (`npm ci` plus the TypeScript build) peaked at **767 MB**. It ran in a container capped at 1 GB with 1 CPU and no swap: no memory errors, 31 seconds.
+- On the server, the old version keeps running during a build, so the peak spills into the 2 GB swap. Builds are slower, but nothing is killed.
+
+With the three 5,500-member communities, the bot is estimated at 300 to 450 MB. Adding the operating system, Docker and Oracle's agent puts the server at roughly 35–50% memory use, above Oracle's 20% idle line. On Oracle this is checked on Oracle's own chart a week after go-live. Google has no idle rule.
 
 ## 3. Live checks (after the VM exists)
 
 | # | Check | Result |
 |---|---|---|
-| L1 | Bootstrap on the Oracle VM; port 22 only (provider rules plus Oracle's security list) | Pending |
+| L1 | Bootstrap on the chosen VM; port 22 only (provider firewall plus the server's own) | Pending |
 | L2 | Merging `main` into `release` deploys automatically (Release workflow green) | Pending |
 | L3 | A failing check stops a release before the server | Pending |
 | L4 | Redeploy button | Pending |
 | L5 | Backups reach Backblaze B2; restore drill on the VM | Pending |
 | L6 | Healthchecks emails on a stopped bot, and clears | Pending |
 | L7 | Lobby end to end with the production bot; restart during a lobby | Pending |
-| L8 | Bot runs with the owner's PC off; Oracle billing $0 after the first month | Pending |
-| L9 | Oracle memory chart at 30–70% after a week | Pending |
+| L8 | Bot runs with the owner's PC off. Billing after the first month: Oracle $0, or Google only the IPv4 address (about $3.65). | Pending |
+| L9 | After a week: Oracle's memory chart at 30–70%, or on Google `free -m` healthy with little swap in use | Pending |
 
 ## 4. Found and fixed during the build
 
@@ -69,3 +75,5 @@ With the three 5,500-member communities, the bot is estimated at 300 to 450 MB. 
 | Cloud images report the timezone as `Etc/UTC` | Accepted as UTC, so a second bootstrap run changes nothing |
 | Pushes to `release` would run CI twice (CI and Release) | CI ignores `release`; Release calls the same CI as a reusable workflow |
 | Memory far below the plan's estimate | VM sized at 2 GB, not 4 (section 2) |
+| Oracle refused the owner's sign-up | Two hosts prepared: Oracle in the client's account, and Google Cloud. Container caps fit 1 GB; the deploy job allows 45 minutes for slow builds. |
+| Google's default network has MTU 1460, below Docker's 1500 | The guide creates a network with MTU 1500, and the bootstrap warns about a smaller MTU |
