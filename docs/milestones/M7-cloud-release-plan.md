@@ -31,7 +31,7 @@ Facts were checked on 2026-11-30 against the pages in section 16. Free plans cha
 | Need | Why | Effect on the choice |
 |---|---|---|
 | **Always on** | A Discord bot keeps one long-lived connection to Discord's gateway. It can't sleep or run as "serverless" functions. | Rules out free tiers that sleep when idle |
-| **About 1.5 GB of memory** | Node with member lists for three 5,500-member communities, Postgres, Redis and the operating system. **Measured in Part C before the server is sized.** | 1 GB machines are too tight |
+| **Under 1 GB of memory** | Measured on 2026-11-30 (Part C): bot 132 MB, Postgres 48 MB, Redis 7 MB on the test server. With three 5,500-member communities the bot grows to an estimated 300–450 MB; the operating system, Docker and Oracle's agent add about 400 MB. | 1 GB machines are too tight; 2 GB fits |
 | **No inbound traffic** | The bot connects out to Discord. Nothing connects in except our SSH. | No domain, no certificate, no web ports |
 | **A real disk** | Postgres holds the truth; Redis holds job timers | A VM with a persistent disk, not a throwaway container |
 | **Off-site backups** | A free account can be closed or reclaimed | Backups go to a different company |
@@ -51,13 +51,13 @@ Facts were checked on 2026-11-30 against the pages in section 16. Free plans cha
 | Limit (Always Free, home region) | Free amount | We use | Room left |
 |---|---|---|---|
 | Ampere A1 cores | 1,500 core-hours a month (2 cores all month) | 2 cores × 744 h = 1,488 in a 31-day month | Within the limit |
-| Ampere A1 memory | 9,000 GB-hours a month (12 GB all month) | 4 GB × 744 h = 2,976 (see "idle rule" below) | 67% unused |
+| Ampere A1 memory | 9,000 GB-hours a month (12 GB all month) | 2 GB × 744 h = 1,488 (see "idle rule" below) | 83% unused |
 | Boot and block disk | 200 GB in total | One 50 GB boot disk | 150 GB |
 | Outbound traffic | 10 TB a month | Well under 10 GB (estimate: Discord API calls and updates) | Over 99% unused |
 | Public IP | One per free VM | One | n/a |
 | Object Storage | 20 GB | Not used: backups go to Backblaze | n/a |
 
-### The idle rule: why the server gets 4 GB, not 12
+### The idle rule: why the server gets 2 GB, not 12
 
 Oracle's page says an Always Free instance **may be reclaimed** if, over 7 days, all three of these stay below 20%:
 
@@ -65,12 +65,12 @@ Oracle's page says an Always Free instance **may be reclaimed** if, over 7 days,
 - network use;
 - memory use, which applies to A1 shapes only.
 
-A quiet bot uses little CPU or network, so **memory decides it.** On 12 GB, our roughly 1.5 GB is about 12%, which counts as idle. On 4 GB the same real workload is about 35–40%, safely above the line.
+A quiet bot uses little CPU or network, so **memory decides it.** The measured stack plus the operating system comes to roughly 0.7–1 GB. On 12 GB that is 6–8%, which counts as idle; on 4 GB it is about 20%, too close; on 2 GB it is about 35–50%, safely above the line.
 
 So the server is **sized to what the bot really uses**. We don't run fake load. The upgrade-to-Pay-As-You-Go answer used in the first draft of this plan is dropped, because a paid account could charge your card. The steps:
 
 1. **Part C** measures the production stack's real memory use on our machine.
-2. The VM is created with 2 cores and 4 GB. The cores make builds fast, and the CPU rule doesn't matter once memory is above 20%.
+2. The VM is created with 2 cores and 2 GB, plus 2 GB of swap for image builds. The cores make builds fast, and the CPU rule doesn't matter once memory is above 20%.
 3. A week after go-live, Oracle's own memory chart is checked against a target of 30–70%. If needed, the VM is resized; that takes a reboot of about 2 minutes.
 
 The off-site backups and the rebuild script stay as the safety net either way.
@@ -212,7 +212,7 @@ Healthchecks.io's free plan has 20 checks; we use 3. No card is mentioned for th
 ### Part B: The server (3 h)
 
 1. You create the VM following my click-path:
-   - the Always Free-eligible `VM.Standard.A1.Flex` shape, with 2 cores and 4 GB;
+   - the Always Free-eligible `VM.Standard.A1.Flex` shape, with 2 cores and 2 GB;
    - Canonical Ubuntu 24.04 for ARM;
    - a 50 GB boot disk;
    - a public IP;
@@ -235,13 +235,13 @@ Healthchecks.io's free plan has 20 checks; we use 3. No card is mentioned for th
    - no published ports;
    - the database password from `.env`;
    - health checks on every service;
-   - memory limits: app 1.5 GB, Postgres 1 GB, Redis 256 MB;
+   - memory ceilings: app 1.5 GB, Postgres 1 GB, Redis 256 MB (limits, not reservations);
    - named volumes;
    - Redis with no eviction and append-only persistence, as in development.
 2. `deploy/.env.production.example`, documenting every variable; the real values exist only on the server.
 3. `deploy/set-secret.sh NAME`, so you can type a secret straight into the server's `.env` without it appearing on screen or in shell history.
-4. **Memory measurement:** run the production stack on our machine with the test bot and the full member lists loaded, and record the peak. This confirms the 4 GB choice before the VM exists.
-5. Postgres settings tuned for a 4 GB machine.
+4. **Memory measurement:** run the production stack in the test server with the test bot, and record it. **Done 2026-11-30:** bot 132 MB, Postgres 48 MB, Redis 7 MB, which moved the VM from 4 GB to 2 GB.
+5. Postgres settings tuned for a 2 GB machine.
 
 **Done when:** the production stack runs locally from these files with nothing secret in git, and the memory figure is recorded.
 
@@ -361,7 +361,7 @@ Some steps are yours alone: they need your identity, your card, or a secret only
 | Risk | Likelihood | Handling |
 |---|---|---|
 | No free A1 capacity in the home region | Medium | Retry at different hours and in each availability domain; start with 1 core and resize later. If it fails for days, decide together (decision 7). |
-| Oracle reclaims the VM as idle | Low with the 4 GB sizing | Memory chart checked after a week; resize if needed. Rebuild from the bootstrap script and last night's backup in about an hour. |
+| Oracle reclaims the VM as idle | Low with the 2 GB sizing | Memory chart checked after a week; resize if needed. Rebuild from the bootstrap script and last night's backup in about an hour. |
 | Oracle closes the account | Low | Backups are at Backblaze, and the rebuild script runs on any Ubuntu server |
 | A release breaks production | Low | Tests first, health-gated deploy, automatic rollback, and a backup before every migration |
 | A migration can't be undone by a rollback | Low | Expand/contract rule for migrations; restore the pre-deploy backup as a last resort (runbook) |

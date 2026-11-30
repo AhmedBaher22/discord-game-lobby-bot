@@ -27,20 +27,20 @@ services:
       POSTGRES_USER: lobby
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in app.env}
       POSTGRES_DB: lobby
-    # Sized for a 4 GB server shared with the app and Redis.
+    # Sized for a 2 GB server shared with the app and Redis.
     command:
       - postgres
       - -c
-      - shared_buffers=256MB
+      - shared_buffers=128MB
       - -c
-      - effective_cache_size=1GB
+      - effective_cache_size=512MB
       - -c
       - work_mem=8MB
       - -c
       - maintenance_work_mem=64MB
       - -c
       - max_connections=50
-    shm_size: 256m
+    shm_size: 128m
     mem_limit: 1g
     volumes:
       # Postgres 18 images keep data in a versioned folder under this path.

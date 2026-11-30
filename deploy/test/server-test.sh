@@ -185,7 +185,7 @@ grep -q "rolled back: $sha is running again and healthy" "$work/d3.log" || {
 [[ "$(status_of current)" == "$sha" && "$(status_of health)" == healthy ]] || die "after rollback: $(ci status)"
 pass "a broken release is rolled back automatically; the previous version keeps serving"
 
-in_repo 'git revert -q --no-edit HEAD && git push -q origin release'
+in_repo 'git revert --no-edit HEAD >/dev/null && git push -q origin release'
 fixed="$(in_repo 'git rev-parse HEAD')"
 ci "deploy $fixed" >"$work/d4.log" 2>&1 || {
   tail -n 30 "$work/d4.log"
