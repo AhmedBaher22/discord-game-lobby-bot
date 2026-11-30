@@ -174,3 +174,24 @@ docker compose --profile app up --build
 ```
 
 This builds the image, runs migrations and starts the bot with `/healthz` on port 8080 inside the container. It needs a filled-in `.env`.
+
+## Production and releases
+
+The live bot runs 24/7 on a free cloud server (Oracle Cloud Always Free, Ubuntu, Docker Compose). Releases are continuous:
+
+- Work merges into `main` through pull requests, and CI runs on every push.
+- **Merging `main` into the `release` branch deploys it.** The Release workflow runs every check on that exact commit; only if all pass, the server builds it, backs up the database, migrates, restarts and waits for `/healthz`.
+- If the new version isn't healthy within 2 minutes, the previous one is put back automatically.
+- **Run workflow** on the Release workflow redeploys an earlier release commit, for a manual rollback.
+
+| Path | What it is |
+|---|---|
+| `deploy/bootstrap.sh` | Turns any fresh Ubuntu 22.04/24.04 server (ARM or x86, any provider) into a bot host |
+| `deploy/docker-compose.prod.yml` | The production stack: app, Postgres, Redis, no published ports |
+| `deploy/ssh-deploy-command.sh`, `deploy/deploy.sh` | The only thing the CI key may run, and the deploy itself |
+| `deploy/backup.sh`, `deploy/restore.sh` | Nightly encrypted backups to Backblaze B2, drills and restores |
+| `deploy/healthping.sh`, `deploy/syscheck.sh`, `deploy/systemd/` | Monitoring through Healthchecks.io |
+| `deploy/test/server-test.sh` | End-to-end test of all of the above, in a throwaway Ubuntu server container |
+| `.github/workflows/release.yml` | Checks, then deploy, on every push to `release` |
+
+Day-to-day operations, rollbacks, restores and moving to another provider are covered in [docs/runbook.md](docs/runbook.md).

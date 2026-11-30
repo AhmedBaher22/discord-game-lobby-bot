@@ -113,7 +113,8 @@ grep -q 'Refused' <<<"$out" || die "a malformed deploy request was accepted"
 pass "CI key: no shell, no port forwarding, malformed requests refused"
 
 # ---------------------------------------------------------------------------------------------
-git bundle create -q "$work/repo.bundle" HEAD
+# Native Windows git needs a Windows path for the bundle.
+git bundle create -q "$(cygpath -m "$work" 2>/dev/null || echo "$work")/repo.bundle" HEAD
 admin 'cat > /tmp/repo.bundle' <"$work/repo.bundle"
 admin "sudo bash -s" <<EOF
 set -e

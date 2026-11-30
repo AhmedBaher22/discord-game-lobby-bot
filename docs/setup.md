@@ -134,3 +134,7 @@ Open the printed invite within an hour. The activity starts in that voice channe
 | `/admin check` says the member list is still loading | Wait a minute after startup; a large server loads in chunks of 1,000 |
 | "Your DMs are closed for this server" | In that server's Privacy Settings, allow direct messages, then press Open in DMs again |
 | Can't connect to Postgres or Redis | Run `docker compose up -d postgres redis` |
+
+## Production
+
+This guide sets up development. The production server, the release branch and everything around them are covered in [runbook.md](runbook.md). The plan behind them is in [milestones/M7-cloud-release-plan.md](milestones/M7-cloud-release-plan.md).
