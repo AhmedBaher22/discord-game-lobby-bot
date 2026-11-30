@@ -1,0 +1,15 @@
+# A throwaway "fresh Ubuntu 24.04 server" for testing bootstrap.sh and deploys end to end.
+# Runs systemd as PID 1 and, after bootstrap, its own Docker Engine. Used by server-test.sh only.
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -q \
+  && apt-get install -y -q --no-install-recommends \
+    systemd systemd-sysv dbus openssh-server sudo ca-certificates curl iproute2 python3 git \
+  && rm -rf /var/lib/apt/lists/* \
+  # Like a cloud image: an admin user with passwordless sudo and SSH keys only.
+  && (id ubuntu >/dev/null 2>&1 || useradd --create-home --shell /bin/bash ubuntu) \
+  && echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-ubuntu \
+  && install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh \
+  && systemctl enable ssh
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

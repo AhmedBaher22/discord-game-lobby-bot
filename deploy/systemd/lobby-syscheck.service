@@ -1,0 +1,12 @@
+[Unit]
+Description=Lobby bot: Daily disk and memory check
+After=docker.service
+Wants=docker.service
+# Nothing to do until the first deploy has made /opt/lobby-bot/current.
+ConditionPathExists=/opt/lobby-bot/current
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/opt/lobby-bot/current/deploy/syscheck.sh

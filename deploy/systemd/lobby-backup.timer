@@ -1,0 +1,9 @@
+[Unit]
+Description=Lobby bot: Nightly encrypted database backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

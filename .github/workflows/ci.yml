@@ -2,7 +2,16 @@ name: CI
 
 on:
   push:
+    # Pushes to release run these same checks inside release.yml, before deploying.
+    branches-ignore: [release]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check (defaults to the commit that triggered the caller)
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -40,6 +49,8 @@ jobs:
       TEST_REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

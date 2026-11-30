@@ -1,0 +1,107 @@
+name: Release
+
+# Production deploys. Merging into the release branch runs every check on that exact commit and,
+# only if all pass, deploys it to the server. "Run workflow" redeploys an earlier release commit
+# (a manual rollback); the server refuses any commit that isn't on the release branch.
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full 40-character commit on the release branch to deploy (for a rollback)
+        type: string
+        required: true
+
+# One deploy at a time, and a running deploy is never cancelled halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  target:
+    name: Pick the commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - id: pick
+        env:
+          INPUT: ${{ inputs.commit }}
+          PUSHED: ${{ github.sha }}
+        run: |
+          sha="${INPUT:-$PUSHED}"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::'$sha' is not a full 40-character commit."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Release commit: $sha" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    name: Checks
+    needs: target
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.target.outputs.sha }}
+
+  deploy:
+    name: Deploy to production
+    needs: [target, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # to tag the deployed commit
+    env:
+      SHA: ${{ needs.target.outputs.sha }}
+    steps:
+      - name: Check the deploy secrets are set
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=()
+          [[ -n "$HOST" ]] || missing+=(DEPLOY_HOST)
+          [[ -n "$KEY" ]] || missing+=(DEPLOY_SSH_KEY)
+          [[ -n "$KNOWN" ]] || missing+=(DEPLOY_KNOWN_HOSTS)
+          if ((${#missing[@]})); then
+            echo "::error::Missing repository secrets: ${missing[*]}. See docs/runbook.md."
+            exit 1
+          fi
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key: the job refuses to talk to any other server.
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+
+      - name: Deploy ${{ needs.target.outputs.sha }}
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "deploy@$HOST" "deploy $SHA"
+
+      - name: Tag the deployed commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="deploy-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh api "repos/${{ github.repository }}/git/refs" -f "ref=refs/tags/$tag" -f "sha=$SHA" > /dev/null
+          echo "Deployed $SHA, tagged $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
