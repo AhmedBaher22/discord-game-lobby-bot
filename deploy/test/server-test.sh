@@ -166,9 +166,9 @@ ci "deploy $sha" >"$work/d2.log" 2>&1 || die "redeploying the same commit failed
 pass "deploying the same commit again is harmless (image reused)"
 
 # ---------------------------------------------------------------------------------------------
-admin "sudo -u deploy git clone -q /srv/origin.git /srv/work"
+admin "sudo -u deploy git clone -q -b release /srv/origin.git /srv/work"
 in_repo 'git config user.email test@example.com && git config user.name Test'
-in_repo 'git checkout -q -b feature release && echo "# test" >> README.md && git commit -qam "Feature commit" && git push -q origin feature'
+in_repo 'git checkout -q -b feature && echo "# test" >> README.md && git commit -qam "Feature commit" && git push -q origin feature'
 feature="$(in_repo 'git rev-parse HEAD')"
 out="$(ci "deploy $feature" 2>&1 || true)"
 grep -q 'is not on the release branch' <<<"$out" || die "a commit outside release was not refused: $out"
