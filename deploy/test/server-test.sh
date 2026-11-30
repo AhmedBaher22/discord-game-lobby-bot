@@ -231,6 +231,32 @@ grep -q 'RESTORED' "$work/r2.log" || die "restore replace gave no verdict"
 wait_status 120 "$sha" || die "bot not healthy after restore: $(ci status)"
 pass "restore: the backup replaced the live database and the bot came back healthy"
 
+# Moving servers (docs/hosting/switching.md): stop the bot, final backup, fetch the newest
+# off-site copy, restore it, and compare every table's row count.
+admin 'sudo docker stop lobby-app-1 >/dev/null'
+admin 'sudo /opt/lobby-bot/current/deploy/db-counts.sh' >"$work/counts-before.txt" || die "db-counts failed"
+grep -Eq '^game [0-9]+$' "$work/counts-before.txt" || die "db-counts gave no game count: $(cat "$work/counts-before.txt")"
+admin 'sudo -u deploy /opt/lobby-bot/current/deploy/backup.sh switch' >"$work/s1.log" 2>&1 || {
+  cat "$work/s1.log"
+  die "the switch backup failed"
+}
+admin 'sudo rm -f /var/backups/lobby-bot/lobby-switch-*'
+newest="$(admin 'sudo -u deploy /opt/lobby-bot/current/deploy/fetch-backup.sh' 2>/dev/null | tail -n 1)"
+fetched="$(admin 'sudo -u deploy /opt/lobby-bot/current/deploy/fetch-backup.sh switch' 2>"$work/s2.log" | tail -n 1)"
+[[ "$fetched" == /var/backups/lobby-bot/lobby-switch-*.dump.age ]] ||
+  die "fetch-backup returned '$fetched': $(cat "$work/s2.log")"
+[[ "$newest" == "$fetched" ]] || die "fetch-backup without a folder returned '$newest', not the newest '$fetched'"
+admin "sudo -u deploy /opt/lobby-bot/current/deploy/restore.sh replace $fetched /srv/test-age-key.txt" >"$work/s3.log" 2>&1 || {
+  cat "$work/s3.log"
+  die "restoring the fetched backup failed"
+}
+wait_status 120 "$sha" || die "bot not healthy after restoring the fetched backup: $(ci status)"
+admin 'sudo /opt/lobby-bot/current/deploy/db-counts.sh' >"$work/counts-after.txt"
+diff "$work/counts-before.txt" "$work/counts-after.txt" >/dev/null ||
+  die "row counts differ after the move: $(diff "$work/counts-before.txt" "$work/counts-after.txt")"
+info "$(wc -l <"$work/counts-after.txt") tables, $(awk '{s += $2} END {print s}' "$work/counts-after.txt") rows"
+pass "moving servers: newest off-site backup fetched and restored; every table's row count matches"
+
 # ---------------------------------------------------------------------------------------------
 admin 'sudo docker stop lobby-app-1 >/dev/null && sudo systemctl start lobby-healthping.service' || true
 admin 'cat /srv/hc.log' | grep -q '^POST /health/fail bot is ' || die "a stopped bot was not reported"

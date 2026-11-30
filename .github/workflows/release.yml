@@ -80,10 +80,11 @@ jobs:
           KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          # tr drops Windows line endings, in case a secret was set from PowerShell.
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           # Pinned host key: the job refuses to talk to any other server.
-          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN" | tr -d '\r' > ~/.ssh/known_hosts
 
       - name: Deploy ${{ needs.target.outputs.sha }}
         env:
@@ -92,7 +93,7 @@ jobs:
           ssh -i ~/.ssh/deploy_key \
             -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 \
-            "deploy@$HOST" "deploy $SHA"
+            "deploy@$(printf '%s' "$HOST" | tr -d '\r\n ')" "deploy $SHA"
 
       - name: Tag the deployed commit
         env:
