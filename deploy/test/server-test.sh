@@ -14,6 +14,7 @@ export MSYS_NO_PATHCONV=1 # Git Bash on Windows: don't rewrite container paths
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 NAME=lobby-test-server
 VOLUME=lobby-test-docker
+VOLUME2=lobby-test-containerd
 PORT="${TEST_SSH_PORT:-2222}"
 work="$(mktemp -d)"
 started=$SECONDS
@@ -27,7 +28,7 @@ die() {
 cleanup() {
   if [[ "${KEEP:-}" != 1 ]]; then
     docker rm -f "$NAME" >/dev/null 2>&1 || true
-    docker volume rm "$VOLUME" >/dev/null 2>&1 || true
+    docker volume rm "$VOLUME" "$VOLUME2" >/dev/null 2>&1 || true
   fi
   rm -rf "$work"
 }
@@ -64,10 +65,11 @@ ssh-keygen -q -t ed25519 -N '' -C test-admin -f "$work/admin"
 ssh-keygen -q -t ed25519 -N '' -C test-ci -f "$work/ci"
 docker build -q -t lobby-test-server -f deploy/test/Dockerfile.server deploy/test >/dev/null
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker volume rm "$VOLUME" >/dev/null 2>&1 || true
+docker volume rm "$VOLUME" "$VOLUME2" >/dev/null 2>&1 || true
+# Docker 29 keeps images in /var/lib/containerd; both need a real filesystem, not overlay.
 docker run -d --name "$NAME" --hostname lobby-test --privileged --cgroupns=host \
   -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock \
-  -v "$VOLUME:/var/lib/docker" -p "127.0.0.1:$PORT:22" lobby-test-server >/dev/null
+  -v "$VOLUME:/var/lib/docker" -v "$VOLUME2:/var/lib/containerd" -p "127.0.0.1:$PORT:22" lobby-test-server >/dev/null
 docker exec -i "$NAME" bash -c 'cat > /home/ubuntu/.ssh/authorized_keys &&
   chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys && chmod 600 /home/ubuntu/.ssh/authorized_keys' \
   <"$work/admin.pub"
