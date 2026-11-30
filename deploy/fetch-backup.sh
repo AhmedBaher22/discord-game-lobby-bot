@@ -5,6 +5,8 @@
 #   sudo -u deploy /opt/lobby-bot/current/deploy/fetch-backup.sh [folder]
 # folder: nightly, pre-deploy, switch, manual, ... (default: the newest backup in any folder)
 set -Eeuo pipefail
+# Run from / so tools like find work when started with sudo -u deploy from another user's home.
+cd /
 
 folder="${1:-}"
 [[ -z "$folder" || "$folder" =~ ^[a-z-]+$ ]] || {

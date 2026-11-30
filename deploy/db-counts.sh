@@ -3,6 +3,8 @@
 # Used to compare two servers when moving the bot (docs/hosting/switching.md).
 #   sudo /opt/lobby-bot/current/deploy/db-counts.sh
 set -Eeuo pipefail
+# Run from / so tools like find work when started with sudo -u deploy from another user's home.
+cd /
 
 postgres="$(docker ps -q --filter label=com.docker.compose.project=lobby --filter label=com.docker.compose.service=postgres | head -n 1)"
 [[ -n "$postgres" ]] || {

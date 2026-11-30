@@ -11,6 +11,10 @@ set -Eeuo pipefail
 mode="${1:-}"
 file="${2:-}"
 key="${3:-}"
+# Absolute paths first, then run from / (sudo -u deploy from another user's home can't read it).
+[[ -n "$file" ]] && file="$(realpath -m -- "$file")"
+[[ -n "$key" && "$key" != - ]] && key="$(realpath -m -- "$key")"
+cd /
 [[ "$mode" =~ ^(drill|replace)$ && -f "$file" && -n "$key" ]] || {
   echo "Usage: $0 drill|replace <file.dump.age> <key file | ->" >&2
   exit 2

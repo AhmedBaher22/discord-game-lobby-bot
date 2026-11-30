@@ -4,6 +4,8 @@
 #   backup.sh pre-deploy   run by deploy.sh before migrations
 # Exit codes: 0 ok, 3 saved locally but the off-site upload failed, anything else: no backup.
 set -Eeuo pipefail
+# Run from / so tools like find work when started with sudo -u deploy from another user's home.
+cd /
 
 label="${1:-manual}"
 [[ "$label" =~ ^[a-z-]+$ ]] || {
